@@ -5,86 +5,41 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/abstract_back"
-    android:gravity="center">
-
-    <ProgressBar
-        android:id="@+id/pbJobPosts"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:visibility="gone" />
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="top"
-        android:orientation="vertical">
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginEnd="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginEnd="10dp"
-            android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSortJobType"
+            style="@style/SortButton"
+            android:text="@string/all_fields"
+            app:icon="@drawable/ic_field" />
 
-            <Button
-                android:id="@+id/btnSortJobType"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawableLeft="@drawable/ic_sort"
-                android:text="All Fields"
-                android:textAllCaps="false"
-                android:textColor="@color/white" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSort"
+            style="@style/SortButton"
+            android:text="@string/sort_date"
+            app:icon="@drawable/ic_sort" />
 
-            <View
-                android:layout_width="1dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:background="@color/blueWelcome" />
-
-            <Button
-                android:id="@+id/btnSort"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawableLeft="@drawable/ic_sort"
-                android:text="Date"
-                android:textAllCaps="false"
-                android:textColor="@color/white" />
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:background="@color/blueWelcome" />
-
-            <Button
-                android:id="@+id/btnSortReverse"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="40dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:drawableLeft="@drawable/ic_arrow_up" />
-        </LinearLayout>
-
-        <ScrollView
-            android:id="@+id/lyJobPosts"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top"
-            android:visibility="invisible">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/hunterJobPosts"
-                android:layout_width="match_parent"
-                android:paddingBottom="70dp"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:listitem="@layout/item_posts" />
-        </ScrollView>
-
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSortReverse"
+            style="@style/SortButton"
+            android:contentDescription="@string/sort_newest_first"
+            app:icon="@drawable/ic_arrow_down"
+            app:iconPadding="0dp" />
     </LinearLayout>
+
+    <include
+        android:id="@+id/list"
+        layout="@layout/view_job_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
 </LinearLayout>

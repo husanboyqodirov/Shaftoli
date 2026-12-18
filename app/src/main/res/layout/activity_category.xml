@@ -13,20 +13,21 @@
         android:id="@+id/catGIF"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
         android:src="@drawable/people" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/txtCategory"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="5dp">
 
-        <AutoCompleteTextView
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
             android:id="@+id/txtChosenCategory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Choose Category"
+            android:hint="@string/choose_category"
             android:inputType="none" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -50,10 +51,10 @@
 
     <Button
         android:id="@+id/btnCatDone"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        style="@style/Widget.Material3.Button"
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:layout_marginBottom="10dp"
-        android:text="Done" />
+        android:text="@string/done" />
 
 </LinearLayout>

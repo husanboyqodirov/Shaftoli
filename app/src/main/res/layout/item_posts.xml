@@ -1,186 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Material3.CardView.Elevated"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="10dp"
-    android:foreground="?android:attr/selectableItemBackground"
-    android:padding="15dp"
-    app:cardBackgroundColor="@color/browser_actions_bg_grey"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="5dp">
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginVertical="6dp"
+    android:checkable="false"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/card_surface"
+    app:cardCornerRadius="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginVertical="8dp"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/txtTitle"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/job_title"
-                android:textAlignment="center"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textStyle="bold"
+                tools:text="Implementation and Maintenance Specialist" />
 
             <ImageView
                 android:id="@+id/imgStar"
-                android:layout_width="45dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="5dp"
-                android:layout_weight="1"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/saved_to_favorites"
                 android:src="@drawable/ic_star"
-                android:visibility="gone" />
-
+                android:visibility="gone"
+                app:tint="@color/star_yellow" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/txtCorporate"
+            style="@style/JobCardLine"
+            android:layout_marginTop="8dp"
+            app:drawableStartCompat="@drawable/ic_corporate"
+            tools:text="Banks Soft Systems, Ltd." />
+
+        <TextView
+            android:id="@+id/txtLocation"
+            style="@style/JobCardLine"
+            app:drawableStartCompat="@drawable/ic_location"
+            tools:text="Tashkent" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginVertical="5dp"
-                android:src="@drawable/ic_corporate"
-                app:tint="@color/blueWelcome" />
-
-            <TextView
-                android:id="@+id/txtCorporate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="@string/company_name"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="15dp">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginVertical="5dp"
-                android:src="@drawable/ic_location"
-                app:tint="@color/blueWelcome" />
-
-            <TextView
-                android:id="@+id/txtLocation"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="@string/location"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginVertical="5dp"
-                android:src="@drawable/ic_money"
-                app:tint="@color/blueWelcome" />
 
             <TextView
                 android:id="@+id/txtSalary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginEnd="10dp"
-                android:text="@string/salary"
-                android:textSize="14sp" />
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginVertical="5dp"
-                android:src="@drawable/ic_time"
-                app:tint="@color/blueWelcome" />
+                style="@style/JobCardLine"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                app:drawableStartCompat="@drawable/ic_money"
+                tools:text="4000 ~ 4500" />
 
             <TextView
                 android:id="@+id/txtWorkingTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginEnd="10dp"
-                android:text="@string/job_time"
-                android:textSize="14sp" />
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginVertical="5dp"
-                android:src="@drawable/ic_school"
-                app:tint="@color/blueWelcome" />
-
-            <TextView
-                android:id="@+id/txtEducation"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Bachelor's"
-                android:textSize="14sp" />
+                style="@style/JobCardLine"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                app:drawableStartCompat="@drawable/ic_time"
+                tools:text="09:00 ~ 18:00" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/lyJobCat"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
+        <TextView
+            android:id="@+id/txtEducation"
+            style="@style/JobCardLine"
+            app:drawableStartCompat="@drawable/ic_school"
+            tools:text="Bachelor's" />
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginVertical="5dp"
-                android:src="@drawable/ic_jobs"
-                app:tint="@color/blueWelcome" />
+        <TextView
+            android:id="@+id/txtCategories"
+            style="@style/JobCardLine"
+            android:maxLines="2"
+            app:drawableStartCompat="@drawable/ic_jobs"
+            tools:text="Android, Kotlin" />
 
-            <TextView
-                android:id="@+id/txtCategories"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginEnd="15dp"
-                android:text="categories"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <View
+        <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:layout_marginTop="3dp"
-            android:background="?android:attr/listDivider" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
 
         <TextView
             android:id="@+id/txtJobTimestamp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:paddingEnd="10dp"
-            android:text="Apr 4, 2022, 11:23:09 AM"
-            android:textAlignment="textEnd" />
+            android:layout_marginTop="6dp"
+            android:textAlignment="textEnd"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            tools:text="Deadline: Dec 31, 2026" />
     </LinearLayout>
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

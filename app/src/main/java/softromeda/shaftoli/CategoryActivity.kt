@@ -1,129 +1,101 @@
 package softromeda.shaftoli
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.widget.AdapterView.OnItemClickListener
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
-import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
+import com.google.android.material.snackbar.Snackbar
 import softromeda.shaftoli.databinding.ActivityCategoryBinding
-import java.io.BufferedReader
-import java.io.InputStream
-import java.io.InputStreamReader
 
-
+/**
+ * Lets a recruiter pick a job field and the sub-categories that fit a vacancy.
+ * The choice goes back to the caller as an activity result.
+ */
 class CategoryActivity : AppCompatActivity() {
-    val list = mutableListOf<String>()
-    var checked = ""
-
     private lateinit var binding: ActivityCategoryBinding
+    private var field = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityCategoryBinding.inflate(layoutInflater)
-        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         setContentView(binding.root)
+        binding.root.applySystemBarPadding()
 
-        val categories: MutableList<String> = ArrayList()
-
-        try {
-            val inputStream: InputStream = this.resources.openRawResource(R.raw.job_categories)
-            val inputStreamReader = InputStreamReader(inputStream)
-            var line: String?
-            val br = BufferedReader(inputStreamReader)
-            line = br.readLine()
-            while (line != null) {
-                categories.add(line)
-                line = br.readLine()
-            }
-            br.close()
-        } catch (e: Exception) {
+        val fields = readRawLines(R.raw.job_categories)
+        binding.txtChosenCategory.setSimpleItems(fields.toTypedArray())
+        // Look the field up by its text: the click position counts only the items left after typing.
+        binding.txtChosenCategory.setOnItemClickListener { parent, _, position, _ ->
+            field = parent.getItemAtPosition(position).toString()
+            showSubCategories(field)
         }
 
-        val adapter = ArrayAdapter(this, R.layout.list_item, categories)
-        (binding.txtCategory.editText as? AutoCompleteTextView)?.setAdapter(adapter)
-
-        binding.txtChosenCategory.onItemClickListener =
-            OnItemClickListener { parent, view, position, rowId ->
-                try {
-                    var inputStream: InputStream =
-                        this.resources.openRawResource(R.raw.job_categories)
-                    inputStream = when (position) {
-                        0 -> this.resources.openRawResource(R.raw.it_computers_internet)
-                        1 -> this.resources.openRawResource(R.raw.accounting_audit)
-                        2 -> this.resources.openRawResource(R.raw.design_photo)
-                        3 -> this.resources.openRawResource(R.raw.engineering_technology)
-                        4 -> this.resources.openRawResource(R.raw.human_resources)
-                        5 -> this.resources.openRawResource(R.raw.culture_arts)
-                        6 -> this.resources.openRawResource(R.raw.logistics_customs)
-                        7 -> this.resources.openRawResource(R.raw.marketing_advertising)
-                        8 -> this.resources.openRawResource(R.raw.medicine_pharmaceuticals)
-
-
-                        else -> {
-                            this.resources.openRawResource(R.raw.jurisprudence_notary)
-                        }
-                    }
-                    val inputStreamReader = InputStreamReader(inputStream)
-                    var line: String?
-                    val br = BufferedReader(inputStreamReader)
-                    line = br.readLine()
-                    binding.chipGroup.removeAllViews()
-                    while (line != null) {
-                        binding.chipGroup.addChip(this, line!!)
-                        line = br.readLine()
-                    }
-                    br.close()
-                    binding.catGIF.visibility = View.GONE
-                    binding.lyChipGroup.visibility = View.VISIBLE
-                } catch (e: Exception) {
-                }
-            }
         binding.btnCatDone.setOnClickListener {
-            checked = ""
-            for (i in 0 until list.size) {
-                checked += if (i < list.size - 1)
-                    list[i] + ", "
-                else
-                    list[i]
+            val chosen = binding.chipGroup.checkedChipIds
+                .mapNotNull { id -> binding.chipGroup.findViewById<Chip>(id)?.text?.toString() }
+            if (field.isBlank() || chosen.isEmpty()) {
+                Snackbar.make(binding.root, R.string.choose_category_first, Snackbar.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            val userType = getSharedPreferences(
-                "shaftoli",
-                Context.MODE_PRIVATE
-            ).edit()
-            userType.putString("chosenCats", checked)
-            userType.putString("jobField", binding.txtChosenCategory.text.toString())
-            userType.apply()
+            setResult(
+                RESULT_OK,
+                Intent()
+                    .putExtra(EXTRA_FIELD, field)
+                    .putExtra(EXTRA_CATEGORIES, chosen.joinToString(", "))
+            )
             finish()
-            Toast.makeText(this, "Category's chosen.", Toast.LENGTH_SHORT).show()
         }
     }
 
-    fun ChipGroup.addChip(context: Context, label: String) {
-        Chip(context).apply {
-            id = View.generateViewId()
-            text = label
-            isClickable = true
-            isCheckable = true
-            isCheckedIconVisible = true
-            isFocusable = true
-            setOnClickListener {
-                if (isChecked) {
-                    list.add(text as String)
-                } else {
-                    list.remove(text as String)
-                }
-            }
-            addView(this)
+    private fun showSubCategories(field: String) {
+        val subList = SUB_CATEGORIES[field]?.let { readRawLines(it) }?.takeIf { it.isNotEmpty() }
+            // Fields without their own list offer the parts of their name.
+            ?: field.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        binding.chipGroup.removeAllViews()
+        subList.forEach { label ->
+            binding.chipGroup.addView(Chip(this).apply {
+                text = label
+                isCheckable = true
+                isCheckedIconVisible = true
+            })
+        }
+        binding.catGIF.isVisible = false
+        binding.lyChipGroup.isVisible = true
+    }
+
+    /** Opens the picker and returns (field, comma-separated categories), or null if cancelled. */
+    class Pick : ActivityResultContract<Unit, Pair<String, String>?>() {
+        override fun createIntent(context: Context, input: Unit) =
+            Intent(context, CategoryActivity::class.java)
+
+        override fun parseResult(resultCode: Int, intent: Intent?): Pair<String, String>? {
+            if (resultCode != Activity.RESULT_OK || intent == null) return null
+            val field = intent.getStringExtra(EXTRA_FIELD).orEmpty()
+            val categories = intent.getStringExtra(EXTRA_CATEGORIES).orEmpty()
+            return if (categories.isBlank()) null else field to categories
         }
     }
 
-    override fun finish() {
-        super.finish()
-        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+    companion object {
+        private const val EXTRA_FIELD = "field"
+        private const val EXTRA_CATEGORIES = "categories"
+
+        private val SUB_CATEGORIES = mapOf(
+            "IT, Computers, Internet" to R.raw.it_computers_internet,
+            "Accounting, Audit" to R.raw.accounting_audit,
+            "Design, Photo" to R.raw.design_photo,
+            "Engineering, Technology" to R.raw.engineering_technology,
+            "Personnel, Human Resources, HR" to R.raw.human_resources,
+            "Culture, Arts, Entertainment, Show business" to R.raw.culture_arts,
+            "Logistics, Customs, Warehouse, Foreign Economic Activity" to R.raw.logistics_customs,
+            "Marketing, Advertising, PR" to R.raw.marketing_advertising,
+            "Medicine, Pharmaceuticals, Healthcare" to R.raw.medicine_pharmaceuticals,
+            "Jurisprudence, Notary" to R.raw.jurisprudence_notary
+        )
     }
 }

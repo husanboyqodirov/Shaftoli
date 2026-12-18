@@ -1,248 +1,103 @@
 package softromeda.shaftoli
 
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.ListPopupWindow
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
 import softromeda.shaftoli.databinding.FragmentHunterJobsBinding
 
-
+/** The job hunter's feed of vacancies, with field filter and sorting. */
 class HunterJobsFrag : Fragment() {
-    private lateinit var binding: FragmentHunterJobsBinding
+    private var _binding: FragmentHunterJobsBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var list: JobList
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentHunterJobsBinding.inflate(inflater,container, false)
-        val view = binding.root
-        binding.hunterJobPosts.layoutManager = LinearLayoutManager(
-            context,
-            RecyclerView.VERTICAL, false
-        )
+    private var allJobs: List<JobItem> = emptyList()
+    private var onlyMyField = false
+    private var sortBySalary = false
+    private var ascending = false
 
-        var ascending = false
-        var sortBy = "created"
-
-        getVacancies(true, "created", Query.Direction.DESCENDING)
-        binding.btnSortJobType.setOnClickListener {
-            val listPopupWindow =
-                context?.let { it1 -> ListPopupWindow(it1, null, R.attr.listPopupWindowStyle) }
-            if (listPopupWindow != null) {
-                listPopupWindow.anchorView = binding.btnSortJobType
-            }
-            val items = listOf("All Fields", "Speciality")
-            val adapter = ArrayAdapter(requireContext(), R.layout.popup_menu, items)
-            listPopupWindow?.setAdapter(adapter)
-
-            listPopupWindow?.setOnItemClickListener { _: AdapterView<*>?, _: View?, chosen: Int, _: Long ->
-                listPopupWindow.dismiss()
-                binding.btnSortJobType.text = items[chosen]
-                if (chosen == 0) {
-                    getVacancies(true, sortBy, Query.Direction.DESCENDING)
-                    binding.btnSortReverse.setCompoundDrawablesWithIntrinsicBounds(
-                        R.drawable.ic_arrow_up,
-                        0,
-                        0,
-                        0
-                    )
-                } else if (chosen == 1) {
-                    sortBy = "salary"
-                    getVacancies(false, sortBy, Query.Direction.DESCENDING)
-                    binding.btnSortReverse.setCompoundDrawablesWithIntrinsicBounds(
-                        R.drawable.ic_arrow_up,
-                        0,
-                        0,
-                        0
-                    )
-                }
-                ascending = false
-            }
-            listPopupWindow?.show()
-        }
-
-        binding.btnSort.setOnClickListener {
-            val listPopupWindow =
-                context?.let { it1 -> ListPopupWindow(it1, null, R.attr.listPopupWindowStyle) }
-            if (listPopupWindow != null) {
-                listPopupWindow.anchorView = binding.btnSort
-            }
-            val items = listOf("Date", "Salary")
-            val adapter = ArrayAdapter(requireContext(), R.layout.popup_menu, items)
-            listPopupWindow?.setAdapter(adapter)
-
-            listPopupWindow?.setOnItemClickListener { _: AdapterView<*>?, _: View?, chosen: Int, _: Long ->
-                listPopupWindow.dismiss()
-                binding.btnSort.text = items[chosen]
-                if (chosen == 0) {
-                    sortBy = "created"
-                    getVacancies(true, sortBy, Query.Direction.DESCENDING)
-                    binding.btnSortReverse.setCompoundDrawablesWithIntrinsicBounds(
-                        R.drawable.ic_arrow_up,
-                        0,
-                        0,
-                        0
-                    )
-                } else if (chosen == 1) {
-                    sortBy = "salary"
-                    getVacancies(true, sortBy, Query.Direction.DESCENDING)
-                    binding.btnSortReverse.setCompoundDrawablesWithIntrinsicBounds(
-                        R.drawable.ic_arrow_up,
-                        0,
-                        0,
-                        0
-                    )
-                }
-                ascending = false
-            }
-            listPopupWindow?.show()
-        }
-
-        binding.btnSortReverse.setOnClickListener {
-            if (ascending) {
-                getVacancies(true, sortBy, Query.Direction.DESCENDING)
-                binding.btnSortReverse.setCompoundDrawablesWithIntrinsicBounds(
-                    R.drawable.ic_arrow_up,
-                    0,
-                    0,
-                    0
-                )
-            } else {
-                getVacancies(true, sortBy, Query.Direction.ASCENDING)
-                binding.btnSortReverse.setCompoundDrawablesWithIntrinsicBounds(
-                    R.drawable.ic_arrow_down,
-                    0,
-                    0,
-                    0
-                )
-            }
-            ascending = !ascending
-        }
-        return view
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentHunterJobsBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
-    fun getVacancies(anyField: Boolean, sortTag: String, direct: Query.Direction) {
-        val myFieldShared = context?.getSharedPreferences("shaftoli", Context.MODE_PRIVATE)
-        val myField = myFieldShared?.getString("myField", "")
-        var favs = ""
-        val jobIDs = mutableListOf<String>()
-        val db = Firebase.firestore
-        db.collection("vacancies")
-            .orderBy(sortTag, direct)
-            .get()
-            .addOnSuccessListener { result ->
-                val precautionsList = ArrayList<Model>()
-                for (document in result) {
-                    if (anyField) {
-                        jobIDs.add(document.id)
-                        precautionsList.add(
-                            Model(
-                                document.data["title"] as String,
-                                document.data["recruiter"] as String,
-                                document.data["address"] as String + ", " +
-                                        document.data["state"] as String + ", " +
-                                        document.data["country"] as String,
-                                document.data["salary"] as String,
-                                document.data["timeFrom"] as String + " ~ " + document.data["timeUntil"] as String,
-                                document.data["education"] as String,
-                                document.data["category"] as String,
-                                "Deadline:  " + document.data["deadline"] as String,
-                                ""
-                            )
-                        )
-                    } else if (document.data["field"] == myField) {
-                        jobIDs.add(document.id)
-                        precautionsList.add(
-                            Model(
-                                document.data["title"] as String,
-                                document.data["recruiter"] as String,
-                                document.data["address"] as String + ", " +
-                                        document.data["state"] as String + ", " +
-                                        document.data["country"] as String,
-                                document.data["salary"] as String,
-                                document.data["timeFrom"] as String + " ~ " + document.data["timeUntil"] as String,
-                                document.data["education"] as String,
-                                document.data["category"] as String,
-                                "Deadline:  " + document.data["deadline"] as String,
-                                ""
-                            )
-                        )
-                    }
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        list = JobList(
+            binding.list,
+            onRefresh = ::load,
+            onClick = { Vacancies.open(requireContext(), it.id) },
+            onLongClick = { Favorites.confirmAdd(requireContext(), binding.root, it.id) }
+        )
 
-                }
-                val precautionsAdapter = JobPostsAdapter(precautionsList)
-                binding.hunterJobPosts.adapter = precautionsAdapter
-
-                val adapter = JobPostsAdapter(precautionsList)
-                adapter.itemClick = object : JobPostsAdapter.ItemClick {
-                    override fun onClick(view: View, position: Int) {
-                        val intent = Intent(context, JobViewActivity::class.java)
-                        intent.putExtra("jobID", jobIDs[position])
-                        startActivity(intent)
-                        enterTransition
-                    }
-                }
-
-                adapter.itemLongLick = object : JobPostsAdapter.ItemLongClick {
-                    override fun onLongClick(view: View, position: Int) {
-                        context?.let {
-                            MaterialAlertDialogBuilder(
-                                it,
-                                R.style.ThemeOverlay_MaterialComponents_MaterialAlertDialog_FullWidthButtons
-                            )
-                                .setMessage("Save this vacancy to favorites?")
-                                .setNegativeButton("No") { _, _ ->
-                                }
-                                .setPositiveButton("Yes") { _, _ ->
-                                    val docRef = Firebase.auth.currentUser?.let { it1 ->
-                                        db.collection("job_hunters").document(
-                                            it1.uid
-                                        )
-                                    }
-                                    docRef?.get()?.addOnSuccessListener { document ->
-                                        favs = document.data?.get("favorites") as String
-                                        Firebase.auth.currentUser?.let { it1 ->
-                                            db.collection("job_hunters").document(it1.uid)
-                                                .set(
-                                                    hashMapOf("favorites" to "${jobIDs[position]}$favs"),
-                                                    SetOptions.merge()
-                                                )
-                                                .addOnSuccessListener {
-                                                    Toast.makeText(
-                                                        context,
-                                                        "Vacancy saved to your favorites.",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                        }
-                                    }
-                                }
-                                .show()
-                        }
-                    }
-                }
-
-                binding.hunterJobPosts.adapter = adapter
-
-                binding.pbJobPosts.visibility = View.GONE
-                binding.lyJobPosts.visibility = View.VISIBLE
+        binding.btnSortJobType.setOnClickListener {
+            showMenu(it, listOf(getString(R.string.all_fields), getString(R.string.my_speciality))) { chosen ->
+                onlyMyField = chosen == 1
+                binding.btnSortJobType.text = getString(if (onlyMyField) R.string.my_speciality else R.string.all_fields)
+                render()
             }
-            .addOnFailureListener {
+        }
+        binding.btnSort.setOnClickListener {
+            showMenu(it, listOf(getString(R.string.sort_date), getString(R.string.sort_salary))) { chosen ->
+                sortBySalary = chosen == 1
+                binding.btnSort.text = getString(if (sortBySalary) R.string.sort_salary else R.string.sort_date)
+                render()
             }
+        }
+        binding.btnSortReverse.setOnClickListener {
+            ascending = !ascending
+            binding.btnSortReverse.setIconResource(if (ascending) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down)
+            binding.btnSortReverse.contentDescription =
+                getString(if (ascending) R.string.sort_oldest_first else R.string.sort_newest_first)
+            render()
+        }
+
+        load()
+    }
+
+    private fun showMenu(anchor: View, items: List<String>, onChosen: (Int) -> Unit) {
+        val popup = ListPopupWindow(requireContext())
+        popup.anchorView = anchor
+        popup.setAdapter(ArrayAdapter(requireContext(), R.layout.popup_menu, items))
+        popup.setOnItemClickListener { _, _, position, _ ->
+            popup.dismiss()
+            onChosen(position)
+        }
+        popup.show()
+    }
+
+    private fun load() {
+        list.showLoading()
+        Vacancies.loadAll(
+            requireContext(),
+            onResult = { jobs ->
+                if (_binding == null) return@loadAll
+                allJobs = jobs
+                render()
+            },
+            onError = { if (_binding != null) list.showError() }
+        )
+    }
+
+    private fun render() {
+        val myField = Prefs.of(requireContext()).getString(Prefs.MY_FIELD, "").orEmpty()
+        val filtered = if (onlyMyField) allJobs.filter { it.field.isNotBlank() && it.field == myField } else allJobs
+        val sorted = if (sortBySalary) {
+            filtered.sortedBy { it.salary ?: 0.0 }
+        } else {
+            filtered.sortedBy { it.created?.seconds ?: 0L }
+        }
+        list.show(
+            if (ascending) sorted else sorted.reversed(),
+            if (onlyMyField && myField.isBlank()) R.string.empty_my_field else R.string.empty_jobs
+        )
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

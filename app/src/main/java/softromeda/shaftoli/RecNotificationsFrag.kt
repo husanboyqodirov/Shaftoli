@@ -5,60 +5,81 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
 import softromeda.shaftoli.databinding.FragmentRecNotificationsBinding
 
+/** Applications sent to the recruiter's vacancies. */
 class RecNotificationsFrag : Fragment() {
-    private lateinit var binding: FragmentRecNotificationsBinding
+    private var _binding: FragmentRecNotificationsBinding? = null
+    private val binding get() = _binding!!
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentRecNotificationsBinding.inflate(inflater, container, false)
-        val view = binding.root
-        val list = mutableListOf<RecNotifyModel>()
+    ): View {
+        _binding = FragmentRecNotificationsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        val db = Firebase.firestore
-        db.collection("applications")
+    // Reload when coming back from an applicant, so an accepted or rejected status shows at once.
+    override fun onResume() {
+        super.onResume()
+        load()
+    }
+
+    private fun load() {
+        val uid = Firebase.auth.currentUser?.uid ?: return
+        binding.progress.isVisible = true
+        binding.emptyLayout.isVisible = false
+        Firebase.firestore.collection("applications")
+            .whereEqualTo("recruiter", uid)
             .get()
             .addOnSuccessListener { result ->
-                for (document in result) {
-                    val timestamp = document.data["date"] as Timestamp
-                    val dateStamp = timestamp.toDate()
-                    val dateSTR = dateStamp.toString()
-                    val dateCut = dateSTR.substring(0, 10) + ", " + dateSTR.substring(30, 34)
-                    if (document.data["recruiter"] == Firebase.auth.currentUser?.uid) {
-                        list.add(
-                            RecNotifyModel(
-                                document.data["job_title"] as String,
-                                document.data["applicant_name"] as String,
-                                document.data["applicant_token"] as String,
-                                document.data["gender"] as String,
-                                dateCut
-                            )
+                val b = _binding ?: return@addOnSuccessListener
+                val items = result.documents
+                    .sortedByDescending { (it.get("date") as? Timestamp)?.seconds ?: 0L }
+                    .map { doc ->
+                        RecNotifyModel(
+                            title = doc.str("job_title"),
+                            applicantName = doc.str("applicant_name"),
+                            applicantToken = doc.str("applicant_token"),
+                            applicantGender = doc.str("gender"),
+                            date = (doc.get("date") as? Timestamp).toDisplayDate(),
+                            documentId = doc.id,
+                            status = doc.str("status")
                         )
                     }
-                    binding.recListView.adapter =
-                        context?.let { RecNotifyAdapter(it, R.layout.rec_notify_row, list) }
-                    binding.recListView.setOnItemClickListener { _: AdapterView<*>, _: View, position: Int, _: Long ->
-                        val intent = Intent(context, ApplicantView::class.java)
-                        intent.putExtra("applicantToken", list[position].applicantToken)
-                        intent.putExtra("documentID", document.id)
-                        intent.putExtra("status", document.data["status"] as String)
-                        startActivity(intent)
-                        enterTransition
-                    }
+                b.progress.isVisible = false
+                b.recListView.adapter = RecNotifyAdapter(requireContext(), items)
+                // Each row opens its own application (the old code always opened the last one).
+                b.recListView.setOnItemClickListener { _, _, position, _ ->
+                    val item = items[position]
+                    startActivity(
+                        Intent(requireContext(), ApplicantView::class.java)
+                            .putExtra(ApplicantView.EXTRA_APPLICANT, item.applicantToken)
+                            .putExtra(ApplicantView.EXTRA_DOCUMENT, item.documentId)
+                            .putExtra(ApplicantView.EXTRA_STATUS, item.status)
+                    )
                 }
-                if (list.isNullOrEmpty())
-                    binding.emptyLayout.visibility = View.VISIBLE
+                b.emptyLayout.isVisible = items.isEmpty()
             }
+            .addOnFailureListener {
+                val b = _binding ?: return@addOnFailureListener
+                b.progress.isVisible = false
+                Snackbar.make(b.root, R.string.error_loading, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.retry) { load() }
+                    .show()
+            }
+    }
 
-        return view
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

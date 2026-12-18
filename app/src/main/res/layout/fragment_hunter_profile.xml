@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -14,36 +15,42 @@
 
     <ImageView
         android:id="@+id/btnAboutHunter"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/about_app"
         android:layout_alignParentStart="true"
         android:layout_marginStart="10dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="10dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginTop="4dp"
         android:src="@drawable/ic_info"
         app:tint="@color/white" />
 
     <ImageView
         android:id="@+id/btnProfileEdit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/edit_profile"
         android:layout_alignParentEnd="true"
         android:layout_marginStart="10dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="10dp"
-        android:layout_marginBottom="10dp"
-        android:src="@drawable/ic_edit" />
+        android:layout_marginTop="4dp"
+        android:src="@drawable/ic_edit"
+        app:tint="@color/white" />
 
-    <ImageView xmlns:app="http://schemas.android.com/apk/res-auto"
+    <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/profile_image"
         android:layout_width="96dp"
         android:layout_height="96dp"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="10dp"
         android:src="@drawable/profile_male"
-        app:civ_border_color="#FF000000"
-        app:civ_border_width="2dp" />
+        android:padding="2dp"
+        android:importantForAccessibility="no"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Circle"
+        app:strokeColor="?attr/colorOnSurface"
+        app:strokeWidth="2dp" />
 
     <TextView
         android:id="@+id/txtProName"
@@ -52,7 +59,7 @@
         android:layout_below="@id/profile_image"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="3dp"
-        android:text="Husanboy Qodirov"
+        tools:text="Husanboy Qodirov"
         android:textColor="@color/white"
         android:textSize="18sp"
         android:textStyle="bold" />
@@ -84,7 +91,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Gender:" />
+                    android:text="@string/label_gender" />
 
                 <TextView
                     android:id="@+id/txtProGender"
@@ -111,7 +118,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Address:" />
+                    android:text="@string/label_address" />
 
                 <TextView
                     android:id="@+id/txtProAddress"
@@ -138,7 +145,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Education:" />
+                    android:text="@string/label_education" />
 
                 <TextView
                     android:id="@+id/txtProEducation"
@@ -165,7 +172,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Field:" />
+                    android:text="@string/label_field" />
 
                 <TextView
                     android:id="@+id/txtProField"
@@ -192,7 +199,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Skills:" />
+                    android:text="@string/label_skills" />
 
                 <TextView
                     android:id="@+id/txtProSkills"
@@ -219,7 +226,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Email:" />
+                    android:text="@string/label_email" />
 
                 <TextView
                     android:id="@+id/txtProEmail"
@@ -246,7 +253,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Phone:" />
+                    android:text="@string/label_phone" />
 
                 <TextView
                     android:id="@+id/txtProPhone"
@@ -273,7 +280,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Work history:" />
+                    android:text="@string/label_work_history" />
 
                 <TextView
                     android:id="@+id/txtProWorkHistory"
@@ -300,7 +307,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Self introduction:" />
+                    android:text="@string/label_self_introduction" />
             </LinearLayout>
 
             <TextView
@@ -321,8 +328,8 @@
         android:layout_alignParentBottom="true"
         android:layout_centerHorizontal="true"
         android:layout_marginHorizontal="20dp"
-        android:backgroundTint="#6699ff"
-        android:text="Log Out"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:text="@string/log_out"
         android:textAllCaps="false"
         android:textColor="@color/white"
         android:textSize="18sp"

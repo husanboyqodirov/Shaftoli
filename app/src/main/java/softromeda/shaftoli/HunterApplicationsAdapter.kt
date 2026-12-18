@@ -1,42 +1,33 @@
 package softromeda.shaftoli
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.TextView
+import androidx.core.content.ContextCompat
+import softromeda.shaftoli.databinding.HunterNotifyRowBinding
 
 class HunterApplicationsAdapter(
-    var mCtx: Context,
-    var resources: Int,
-    var items: MutableList<HunterApplicationsModel>
-) :
-    ArrayAdapter<HunterApplicationsModel>(mCtx, resources, items) {
-    @SuppressLint("ViewHolder", "UseCompatLoadingForDrawables")
+    context: Context,
+    items: List<HunterApplicationsModel>
+) : ArrayAdapter<HunterApplicationsModel>(context, R.layout.hunter_notify_row, items) {
+
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-        val layoutInflater: LayoutInflater = LayoutInflater.from(mCtx)
-        val view: View = layoutInflater.inflate(resources, null)
+        val row = convertView?.let { HunterNotifyRowBinding.bind(it) }
+            ?: HunterNotifyRowBinding.inflate(LayoutInflater.from(context), parent, false)
+        val item = getItem(position) ?: return row.root
 
-        val titleText: TextView = view.findViewById(R.id.txtHunNotTitle)
-        val recText: TextView = view.findViewById(R.id.txtHunNotRec)
-        val dateText: TextView = view.findViewById(R.id.txtHunNotDate)
-        val statusText: TextView = view.findViewById(R.id.txtHunNotStatus)
-
-        val mItem: HunterApplicationsModel = items[position]
-        titleText.text = mItem.title
-        recText.text = mItem.recName
-        dateText.text = mItem.date
-        statusText.text = mItem.status
-
-        if (mItem.status == "Accepted!") {
-            statusText.setTextColor(Color.parseColor("#00cc00"))
-        } else if (mItem.status == "Rejected.") {
-            statusText.setTextColor(Color.parseColor("#ff3300"))
+        row.txtHunNotTitle.text = item.title
+        row.txtHunNotRec.text = item.recName
+        row.txtHunNotDate.text = item.date
+        row.txtHunNotStatus.text = item.status
+        val color = when (item.status) {
+            ApplicationStatus.ACCEPTED -> R.color.status_accepted
+            ApplicationStatus.REJECTED -> R.color.status_rejected
+            else -> R.color.status_waiting
         }
-
-        return view
+        row.txtHunNotStatus.setTextColor(ContextCompat.getColor(context, color))
+        return row.root
     }
 }

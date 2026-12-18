@@ -20,24 +20,30 @@
             android:id="@+id/catGIF"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
             android:src="@drawable/nothing_here" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="@font/atma_light"
-            android:text="You have not applied for any job yet!"
+            android:text="@string/empty_applied"
             android:textAlignment="center"
-            android:textColor="#cc00ff"
+            android:textColor="?attr/colorPrimary"
             android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>
 
 
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:indeterminate="true" />
+
     <ListView
         android:id="@+id/recListView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:dividerHeight="3dp"
-        app:cornerRadius="20dp" />
+        android:dividerHeight="3dp" />
 </LinearLayout>

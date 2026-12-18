@@ -14,25 +14,30 @@
 
     <ImageView
         android:id="@+id/btnAboutHunter"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/about_app"
         android:layout_alignParentStart="true"
         android:layout_marginStart="10dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="10dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginTop="4dp"
         android:src="@drawable/ic_info"
         app:tint="@color/white" />
 
     <ImageView
         android:id="@+id/btnProfileEdit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/edit_profile"
         android:layout_alignParentEnd="true"
         android:layout_marginStart="10dp"
         android:layout_marginTop="10dp"
         android:layout_marginEnd="10dp"
-        android:src="@drawable/ic_edit" />
+        android:src="@drawable/ic_edit"
+        app:tint="@color/white" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -45,15 +50,18 @@
             android:layout_marginHorizontal="10dp"
             android:orientation="vertical">
 
-            <ImageView xmlns:app="http://schemas.android.com/apk/res-auto"
+            <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/profile_image"
                 android:layout_width="96dp"
                 android:layout_height="96dp"
                 android:layout_gravity="center"
                 android:layout_marginTop="10dp"
                 android:src="@drawable/corporation"
-                app:civ_border_color="#FF000000"
-                app:civ_border_width="2dp" />
+                android:padding="2dp"
+                android:importantForAccessibility="no"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Circle"
+        app:strokeColor="?attr/colorOnSurface"
+        app:strokeWidth="2dp" />
 
             <TextView
                 android:id="@+id/txtProName"
@@ -62,7 +70,7 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="3dp"
                 android:layout_marginBottom="10dp"
-                android:text="Softromeda, Inc."
+                android:text="@string/softromeda_inc"
                 android:textColor="@android:color/holo_green_dark"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -90,7 +98,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Address:" />
+                    android:text="@string/label_address" />
 
                 <TextView
                     android:id="@+id/txtProAddress"
@@ -117,7 +125,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Field:" />
+                    android:text="@string/label_field" />
 
                 <TextView
                     android:id="@+id/txtProField"
@@ -144,7 +152,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Email:" />
+                    android:text="@string/label_email" />
 
                 <TextView
                     android:id="@+id/txtProEmail"
@@ -171,7 +179,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Phone:" />
+                    android:text="@string/label_phone" />
 
                 <TextView
                     android:id="@+id/txtProPhone"
@@ -198,7 +206,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Website:" />
+                    android:text="@string/label_website" />
 
                 <TextView
                     android:id="@+id/txtProWebsite"
@@ -226,7 +234,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Employees:" />
+                    android:text="@string/label_employees" />
 
                 <TextView
                     android:id="@+id/txtProEmployees"
@@ -253,7 +261,7 @@
                     style="@style/TextProfileInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Description:"
+                    android:text="@string/label_description"
                     android:textSize="18sp" />
             </LinearLayout>
 
@@ -272,12 +280,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="20dp"
                 android:layout_marginBottom="5dp"
-                android:backgroundTint="#6699ff"
-                android:text="Log Out"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:text="@string/log_out"
                 android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                app:cornerRadius="20dp" />
+                android:textSize="18sp" />
         </LinearLayout>
     </ScrollView>
 </RelativeLayout>

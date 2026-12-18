@@ -1,165 +1,147 @@
 package softromeda.shaftoli
 
-import android.app.AlertDialog
-import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
 import android.widget.EditText
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.ktx.auth
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.firestore.firestore
 import softromeda.shaftoli.databinding.FragmentRecProfileBinding
-import java.io.BufferedReader
-import java.io.InputStream
-import java.io.InputStreamReader
+import softromeda.shaftoli.databinding.RecProfileEditBinding
 
 class RecProfileFrag : Fragment() {
-    private lateinit var binding: FragmentRecProfileBinding
+    private var _binding: FragmentRecProfileBinding? = null
+    private val binding get() = _binding!!
+    private var profile: DocumentSnapshot? = null
+
+    private val profileRef
+        get() = Firebase.auth.currentUser?.uid?.let {
+            Firebase.firestore.collection(UserRole.RECRUITER.collection).document(it)
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentRecProfileBinding.inflate(inflater, container, false)
-        val view = binding.root
-        val db = Firebase.firestore
+    ): View {
+        _binding = FragmentRecProfileBinding.inflate(inflater, container, false)
 
-        binding.txtProWebsite.paintFlags = Paint.UNDERLINE_TEXT_FLAG
-
-        binding.txtLogOut.setOnClickListener {
-            FirebaseAuth.getInstance().signOut()
-            val userType = context?.getSharedPreferences("shaftoli", Context.MODE_PRIVATE)?.edit()
-            userType?.putString("userType", "")
-            userType?.apply()
-            startActivity(Intent(activity, LoginActivity::class.java))
-            activity?.finish()
-        }
-
-        getProfileInfo()
-
-
-        binding.btnProfileEdit.setOnClickListener {
-            val dialogView: View = View.inflate(context, R.layout.rec_profile_edit, null)
-            val dlg = AlertDialog.Builder(context)
-
-            val docRef = Firebase.auth.currentUser?.let { it1 ->
-                db.collection("recruiters").document(
-                    it1.uid
-                )
-            }
-
-            val txtEditName = dialogView.findViewById<EditText>(R.id.txtEditName)
-            val txtEditAddress = dialogView.findViewById<EditText>(R.id.txtEditAddress)
-            val txtEditField = dialogView.findViewById<AutoCompleteTextView>(R.id.txtEditField)
-            val txtEditEmail = dialogView.findViewById<EditText>(R.id.txtEditEmail)
-            val txtEditPhone = dialogView.findViewById<EditText>(R.id.txtEditPhone)
-            val txtEditWebsite = dialogView.findViewById<EditText>(R.id.txtEditWebsite)
-            val txtEditEmployees = dialogView.findViewById<EditText>(R.id.txtEditEmployees)
-            val txtEditSelfIntro = dialogView.findViewById<EditText>(R.id.txtEditSelfIntro)
-
-            docRef?.get()?.addOnSuccessListener { document ->
-                txtEditName.setText(document.data?.get("name") as String)
-                txtEditAddress.setText(document.data?.get("address") as String)
-                txtEditField.setText(document.data?.get("field") as String)
-                txtEditEmail.setText(document.data?.get("email") as String)
-                txtEditPhone.setText(document.data?.get("phone") as String)
-                txtEditWebsite.setText(document.data?.get("website") as String)
-                txtEditEmployees.setText(document.data?.get("employees") as String)
-                txtEditSelfIntro.setText(document.data?.get("self_intro") as String)
-                val categories: MutableList<String> = ArrayList()
-
-                try {
-                    val inputStream: InputStream =
-                        this.resources.openRawResource(R.raw.job_categories)
-                    val inputStreamReader = InputStreamReader(inputStream)
-                    var line: String?
-                    val br = BufferedReader(inputStreamReader)
-                    line = br.readLine()
-                    while (line != null) {
-                        categories.add(line)
-                        line = br.readLine()
-                    }
-                    br.close()
-                } catch (e: Exception) {
-                }
-
-                val adapter = context?.let { it1 ->
-                    ArrayAdapter(
-                        it1,
-                        R.layout.list_item,
-                        categories
-                    )
-                }
-                txtEditField.setAdapter(adapter)
-
-            }
-
-            dlg.setTitle("Edit Your Profile")
-            dlg.setIcon(R.drawable.ic_profile)
-            dlg.setView(dialogView)
-            dlg.setPositiveButton("Save") { dialog, which ->
-                run {
-                    Firebase.auth.currentUser?.let { it1 ->
-                        db.collection("recruiters").document(it1.uid)
-                            .set(
-                                hashMapOf(
-                                    "name" to txtEditName.text.toString(),
-                                    "address" to txtEditAddress.text.toString(),
-                                    "field" to txtEditField.text.toString(),
-                                    "email" to txtEditEmail.text.toString(),
-                                    "phone" to txtEditPhone.text.toString(),
-                                    "website" to txtEditWebsite.text.toString(),
-                                    "employees" to txtEditEmployees.text.toString(),
-                                    "self_intro" to txtEditSelfIntro.text.toString()
-                                ),
-                                SetOptions.merge()
-                            )
-                            .addOnSuccessListener {
-                                Toast.makeText(
-                                    context,
-                                    "Profile updated successfully!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                    }
-                }
-            }
-            dlg.setNegativeButton("Cancel", null)
-            dlg.show()
-        }
-
+        binding.txtProWebsite.paintFlags = binding.txtProWebsite.paintFlags or Paint.UNDERLINE_TEXT_FLAG
+        binding.txtProWebsite.setOnClickListener { openWebsite(binding.txtProWebsite.text.toString()) }
+        binding.txtLogOut.setOnClickListener { confirmLogOut() }
         binding.btnAboutHunter.setOnClickListener {
-            startActivity(Intent(context, AboutActivity::class.java))
+            startActivity(Intent(requireContext(), AboutActivity::class.java))
         }
+        binding.btnProfileEdit.setOnClickListener { profile?.let { showEditDialog(it) } }
 
-        return view
+        loadProfile()
+        return binding.root
     }
 
-    private fun getProfileInfo() {
-        val docRef = Firebase.auth.currentUser?.let { it1 ->
-            Firebase.firestore.collection("recruiters").document(
-                it1.uid
-            )
+    private fun loadProfile() {
+        profileRef?.get()?.addOnSuccessListener { doc ->
+            val b = _binding ?: return@addOnSuccessListener
+            profile = doc
+            b.txtProName.text = doc.str("name")
+            b.txtProAddress.text = doc.str("address")
+            b.txtProField.text = doc.str("field")
+            b.txtProEmail.text = doc.str("email")
+            b.txtProPhone.text = doc.str("phone")
+            b.txtProWebsite.text = doc.str("website")
+            b.txtProEmployees.text = doc.str("employees")
+            b.txtProSelfIntro.text = doc.str("self_intro")
+        }?.addOnFailureListener {
+            _binding?.let { Snackbar.make(it.root, R.string.error_loading, Snackbar.LENGTH_LONG).show() }
         }
-        docRef?.get()?.addOnSuccessListener { document ->
-            binding.txtProName.text = document.data?.get("name") as String
-            binding.txtProAddress.text = document.data?.get("address") as String
-            binding.txtProField.text = document.data?.get("field") as String
-            binding.txtProEmail.text = document.data?.get("email") as String
-            binding.txtProPhone.text = document.data?.get("phone") as String
-            binding.txtProWebsite.text = document.data?.get("website") as String
-            binding.txtProEmployees.text = document.data?.get("employees") as String
-            binding.txtProSelfIntro.text = document.data?.get("self_intro") as String
+    }
+
+    /** Opens the company site in a browser, only for an http or https address. */
+    private fun openWebsite(raw: String) {
+        val site = raw.trim()
+        if (site.isBlank() || !Validation.isValidWebsite(site)) return
+        val uri = Uri.parse(if (site.startsWith("http://") || site.startsWith("https://")) site else "https://$site")
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    }
+
+    private fun showEditDialog(doc: DocumentSnapshot) {
+        val form = RecProfileEditBinding.inflate(layoutInflater)
+        form.txtEditName.setText(doc.str("name"))
+        form.txtEditAddress.setText(doc.str("address"))
+        form.txtEditField.setText(doc.str("field"), false)
+        form.txtEditField.setSimpleItems(requireContext().readRawLines(R.raw.job_categories).toTypedArray())
+        form.txtEditEmail.setText(doc.str("email"))
+        form.txtEditPhone.setText(doc.str("phone"))
+        form.txtEditWebsite.setText(doc.str("website"))
+        form.txtEditEmployees.setText(doc.str("employees"))
+        form.txtEditSelfIntro.setText(doc.str("self_intro"))
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.edit_profile)
+            .setIcon(R.drawable.ic_profile)
+            .setView(form.root)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                fun EditText.value() = text.toString().trim()
+                val name = form.txtEditName.value()
+                val email = form.txtEditEmail.value()
+                val phone = form.txtEditPhone.value()
+                val website = form.txtEditWebsite.value()
+                form.tilEditName.error = if (Validation.isValidName(name)) null else getString(R.string.error_name_empty)
+                form.tilEditEmail.error = if (email.isBlank() || Validation.isValidEmail(email)) null
+                else getString(R.string.error_email_invalid)
+                form.tilEditPhone.error = if (Validation.isValidPhone(phone)) null else getString(R.string.error_phone_invalid)
+                form.tilEditWebsite.error = if (Validation.isValidWebsite(website)) null
+                else getString(R.string.error_website_invalid)
+                if (listOf(form.tilEditName, form.tilEditEmail, form.tilEditPhone, form.tilEditWebsite)
+                        .any { it.error != null }
+                ) return@setOnClickListener
+
+                val update = mapOf(
+                    "name" to name,
+                    "address" to form.txtEditAddress.value().take(Validation.MAX_TEXT_LENGTH),
+                    "field" to form.txtEditField.value(),
+                    "email" to email,
+                    "phone" to phone,
+                    "website" to website,
+                    "employees" to form.txtEditEmployees.value().take(9),
+                    "self_intro" to form.txtEditSelfIntro.value().take(Validation.MAX_TEXT_LENGTH)
+                )
+                dialog.dismiss()
+                profileRef?.set(update, SetOptions.merge())
+                    ?.addOnSuccessListener {
+                        _binding?.let { Snackbar.make(it.root, R.string.profile_updated, Snackbar.LENGTH_SHORT).show() }
+                        loadProfile()
+                    }
+                    ?.addOnFailureListener {
+                        _binding?.let { Snackbar.make(it.root, R.string.error_generic, Snackbar.LENGTH_LONG).show() }
+                    }
+            }
         }
+        dialog.show()
+    }
+
+    private fun confirmLogOut() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(R.string.log_out_question)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.log_out) { _, _ -> Account.signOut(requireActivity()) }
+            .show()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }
