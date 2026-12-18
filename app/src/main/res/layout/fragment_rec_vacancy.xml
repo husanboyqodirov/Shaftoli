@@ -16,7 +16,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -26,12 +26,12 @@
                     android:id="@+id/txtVacancyName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Vacancy name"
+                    android:hint="@string/vacancy_name"
                     android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -41,12 +41,12 @@
                     android:id="@+id/txtRecruiter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Recruiter"
+                    android:hint="@string/recruiter"
                     android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -56,7 +56,7 @@
                     android:id="@+id/txtAddress"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Address"
+                    android:hint="@string/address"
                     android:inputType="textMultiLine" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -67,7 +67,7 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -77,29 +77,29 @@
                         android:id="@+id/txtState"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="State"
+                        android:hint="@string/state"
                         android:inputType="textMultiLine" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/txtCountry"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:paddingStart="5dp">
 
-                    <AutoCompleteTextView
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
                         android:id="@+id/txtCountryText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Country"
+                        android:hint="@string/country"
                         android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -109,22 +109,22 @@
                     android:id="@+id/txtSalary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Salary"
+                    android:hint="@string/salary"
                     android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/txtLevel"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp">
 
-                <AutoCompleteTextView
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/txtDegreeLevel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Level of Degree"
+                    android:hint="@string/level_of_degree"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -136,30 +136,30 @@
 
                 <Button
                     android:id="@+id/txtTimeFrom"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"
                     android:layout_marginEnd="5dp"
                     android:layout_weight="1"
-                    android:drawableLeft="@drawable/ic_time"
-                    android:text="From"
+                    app:icon="@drawable/ic_time"
+                    android:text="@string/from"
                     android:textAllCaps="false" />
 
                 <Button
                     android:id="@+id/txtTimeUntil"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
-                    android:drawableLeft="@drawable/ic_time"
-                    android:text="Until"
+                    app:icon="@drawable/ic_time"
+                    android:text="@string/until"
                     android:textAllCaps="false" />
 
             </LinearLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -169,12 +169,12 @@
                     android:id="@+id/txtPhone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Phone"
+                    android:hint="@string/phone"
                     android:inputType="phone" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -184,13 +184,13 @@
                     android:id="@+id/txtEmail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Email"
+                    android:hint="@string/email"
                     android:inputType="textEmailAddress" />
             </com.google.android.material.textfield.TextInputLayout>
 
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginBottom="10dp"
@@ -200,12 +200,12 @@
                     android:id="@+id/txtDescription"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:hint="Description"
+                    android:hint="@string/description"
                     android:inputType="textMultiLine" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
@@ -215,7 +215,7 @@
                     android:id="@+id/txtSkills"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:hint="Required Skills"
+                    android:hint="@string/required_skills"
                     android:inputType="textMultiLine" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -227,38 +227,38 @@
 
                 <Button
                     android:id="@+id/btnDeadline"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"
                     android:layout_marginEnd="5dp"
                     android:layout_weight="1"
-                    android:drawableLeft="@drawable/ic_calendar"
-                    android:text="Deadline"
+                    app:icon="@drawable/ic_calendar"
+                    android:text="@string/deadline"
                     android:textAllCaps="false" />
 
                 <Button
                     android:id="@+id/btnChooseCategory"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
-                    android:drawableLeft="@drawable/ic_category"
-                    android:text="Category"
+                    app:icon="@drawable/ic_category"
+                    android:text="@string/category"
                     android:textAllCaps="false" />
 
             </LinearLayout>
 
             <Button
                 android:id="@+id/btnAnnounce"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="65dp"
                 android:layout_marginBottom="70dp"
                 android:backgroundTint="#9966ff"
-                android:drawableLeft="@drawable/ic_publish"
-                android:drawableTint="@color/white"
-                android:text="Create Announcement"
+                app:icon="@drawable/ic_publish"
+                app:iconTint="@color/white"
+                android:text="@string/create_announcement"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="16sp"

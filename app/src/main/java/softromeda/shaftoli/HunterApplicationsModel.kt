@@ -1,9 +1,8 @@
 package softromeda.shaftoli
 
-class HunterApplicationsModel(
+data class HunterApplicationsModel(
     val title: String,
     val recName: String,
     val date: String,
     val status: String
-) {
-}
+)

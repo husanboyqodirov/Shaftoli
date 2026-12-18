@@ -1,199 +1,189 @@
 package softromeda.shaftoli
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.View
-import android.view.inputmethod.InputMethodManager
-import android.widget.Toast
+import android.view.inputmethod.EditorInfo
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.auth.ktx.userProfileChangeRequest
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.firestore
 import softromeda.shaftoli.databinding.SignupBinding
 
 class SignUpActivity : AppCompatActivity() {
     private lateinit var binding: SignupBinding
-    var mAuth: FirebaseAuth? = null
-    var collectionName: String = ""
-    var userData = hashMapOf("" to "")
+
+    private val selectedRole: UserRole
+        get() = if (binding.roleToggle.checkedButtonId == R.id.radioButton2) UserRole.RECRUITER
+        else UserRole.JOB_HUNTER
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = SignupBinding.inflate(layoutInflater)
-        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         setContentView(binding.root)
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        binding.root.applySystemBarPadding()
 
-        mAuth = FirebaseAuth.getInstance()
         binding.btnRegister.setOnClickListener {
             it.hideKeyboard()
             createUser()
         }
-
-        binding.tvLoginHere.setOnClickListener {
-            startActivity(Intent(this, LoginActivity::class.java))
-            overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
-            finish()
+        binding.etRegConfPass.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                v.hideKeyboard()
+                createUser()
+                true
+            } else false
         }
+        binding.tvLoginHere.setOnClickListener { openLogin() }
 
-        binding.radioGroup.setOnCheckedChangeListener { group, checkedId ->
-            when (checkedId) {
-                R.id.radio_button_1 -> {
-                    binding.rdGender.visibility = View.VISIBLE
-                }
-                R.id.radio_button_2 -> {
-                    binding.rdGender.visibility = View.GONE
-                }
-            }
+        // Gender is only asked of job hunters.
+        binding.roleToggle.addOnButtonCheckedListener { _, _, _ ->
+            binding.rdGender.visibility =
+                if (selectedRole == UserRole.JOB_HUNTER) View.VISIBLE else View.GONE
         }
     }
 
-
-    private fun View.hideKeyboard() {
-        val inputManager =
-            context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputManager.hideSoftInputFromWindow(windowToken, 0)
+    private fun openLogin() {
+        startActivity(Intent(this, LoginActivity::class.java))
+        finish()
     }
 
-    private fun createUser() {
-        binding.progressBar.visibility = View.VISIBLE
+    private fun setLoading(loading: Boolean) {
+        binding.progressBar.visibility = if (loading) View.VISIBLE else View.GONE
+        binding.btnRegister.isEnabled = !loading
+    }
+
+    /** Checks every field and shows the problem next to it. Returns true when all are valid. */
+    private fun validate(): Boolean {
         val name = binding.etRegName.text.toString()
         val email = binding.etRegEmail.text.toString()
         val password = binding.etRegPass.text.toString()
-        val confPassword = binding.etRegConfPass.text.toString()
-        if (TextUtils.isEmpty(name)) {
-            binding.progressBar.visibility = View.GONE
-            binding.etRegName.error = "Full name cannot be empty."
-            binding.etRegName.requestFocus()
-        } else if (binding.radioButton1.isChecked) {
-            if (!binding.btnMale.isChecked && !binding.btnFemale.isChecked) {
-                binding.progressBar.visibility = View.GONE
-                Toast.makeText(this, "Gender must be selected.", Toast.LENGTH_SHORT).show()
-                binding.rdGender.requestFocus()
+        val confirm = binding.etRegConfPass.text.toString()
+
+        binding.tilRegName.error = null
+        binding.tilRegEmail.error = null
+        binding.tilRegPass.error = null
+        binding.tilRegConfPass.error = null
+
+        var valid = true
+        if (!Validation.isValidName(name)) {
+            binding.tilRegName.error = getString(R.string.error_name_empty)
+            valid = false
+        }
+        if (!Validation.isValidEmail(email)) {
+            binding.tilRegEmail.error = getString(R.string.error_email_invalid)
+            valid = false
+        }
+        if (!Validation.isStrongPassword(password)) {
+            binding.tilRegPass.error = getString(R.string.password_rules)
+            valid = false
+        }
+        if (password != confirm) {
+            binding.tilRegConfPass.error = getString(R.string.error_password_mismatch)
+            valid = false
+        }
+        if (selectedRole == UserRole.JOB_HUNTER &&
+            !binding.btnMale.isChecked && !binding.btnFemale.isChecked
+        ) {
+            showMessage(getString(R.string.error_gender_empty))
+            valid = false
+        }
+        return valid
+    }
+
+    private fun createUser() {
+        if (!validate()) return
+
+        val name = binding.etRegName.text.toString().trim()
+        val email = binding.etRegEmail.text.toString().trim()
+        val password = binding.etRegPass.text.toString()
+        val role = selectedRole
+        val gender = if (binding.btnMale.isChecked) "Male" else "Female"
+
+        setLoading(true)
+        Firebase.auth.createUserWithEmailAndPassword(email, password)
+            .addOnSuccessListener { result ->
+                val user = result.user
+                if (user == null) {
+                    setLoading(false)
+                    showMessage(getString(R.string.error_generic))
+                    return@addOnSuccessListener
+                }
+                user.updateProfile(userProfileChangeRequest { displayName = name })
+                saveProfile(user, role, name, email, gender)
             }
-        } else if (TextUtils.isEmpty(email)) {
-            binding.progressBar.visibility = View.GONE
-            binding.etRegEmail.error = "Email cannot be empty."
-            binding.etRegEmail.requestFocus()
-        } else if (TextUtils.isEmpty(password)) {
-            binding.progressBar.visibility = View.GONE
-            binding.etRegPass.error = "Password cannot be empty."
-            binding.etRegPass.requestFocus()
-        } else if (password != confPassword) {
-            binding.progressBar.visibility = View.GONE
-            binding.etRegConfPass.error = "Passwords did not match."
-            binding.etRegConfPass.requestFocus()
-        } else {
+            .addOnFailureListener { error ->
+                setLoading(false)
+                showMessage(Account.errorMessage(this, error))
+            }
+    }
 
-            mAuth!!.createUserWithEmailAndPassword(email, password).addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = Firebase.auth.currentUser
-                    val profileUpdates = userProfileChangeRequest {
-                        displayName = name
-                    }
-                    user!!.updateProfile(profileUpdates)
-                        .addOnCompleteListener { task ->
-                            if (task.isSuccessful) {
-                                user.sendEmailVerification()
-                                    .addOnCompleteListener { task ->
-                                        if (task.isSuccessful) {
-                                            val db = Firebase.firestore
-                                            val token = user.uid
-                                            var txtGender = ""
-                                            txtGender = if (binding.btnMale.isChecked)
-                                                "Male"
-                                            else
-                                                "Female"
+    private fun saveProfile(
+        user: FirebaseUser,
+        role: UserRole,
+        name: String,
+        email: String,
+        gender: String
+    ) {
+        // The password is never stored here: Firebase Authentication keeps it securely.
+        val profile: Map<String, String> = when (role) {
+            UserRole.JOB_HUNTER -> mapOf(
+                "name" to name,
+                "gender" to gender,
+                "address" to "",
+                "education" to "",
+                "email" to email,
+                "favorites" to "",
+                "phone" to "",
+                "skills" to "",
+                "field" to "",
+                "self_intro" to "",
+                "work_history" to "",
+                "token" to user.uid
+            )
+            UserRole.RECRUITER -> mapOf(
+                "name" to name,
+                "address" to "",
+                "email" to email,
+                "employees" to "",
+                "phone" to "",
+                "field" to "",
+                "self_intro" to "",
+                "website" to "",
+                "token" to user.uid
+            )
+        }
 
-                                            if (binding.radioButton1.isChecked) {
-                                                collectionName = "job_hunters"
-                                                userData = hashMapOf(
-                                                    "name" to name,
-                                                    "gender" to txtGender,
-                                                    "address" to "",
-                                                    "education" to "",
-                                                    "email" to email,
-                                                    "favorites" to "",
-                                                    "phone" to "",
-                                                    "skills" to "",
-                                                    "field" to "",
-                                                    "self_intro" to "",
-                                                    "work_history" to "",
-                                                    "password" to password,
-                                                    "token" to token
-                                                )
-                                            } else if (binding.radioButton2.isChecked) {
-                                                collectionName = "recruiters"
-                                                userData = hashMapOf(
-                                                    "name" to name,
-                                                    "address" to "",
-                                                    "email" to email,
-                                                    "employees" to "",
-                                                    "phone" to "",
-                                                    "field" to "",
-                                                    "self_intro" to "",
-                                                    "password" to password,
-                                                    "website" to "",
-                                                    "token" to token
-                                                )
-                                            }
-
-                                            db.collection(collectionName).document(token)
-                                                .set(userData)
-                                                .addOnSuccessListener {
-                                                    Toast.makeText(
-                                                        this,
-                                                        "You registered successfully! Please confirm your email.",
-                                                        Toast.LENGTH_LONG
-                                                    ).show()
-                                                    if (binding.radioButton1.isChecked)
-                                                        startActivity(
-                                                            Intent(
-                                                                this,
-                                                                JobHunterActivity::class.java
-                                                            )
-                                                        )
-                                                    else if (binding.radioButton2.isChecked)
-                                                        startActivity(
-                                                            Intent(
-                                                                this,
-                                                                RecruiterActivity::class.java
-                                                            )
-                                                        )
-                                                    binding.progressBar.visibility = View.GONE
-                                                    val userType = getSharedPreferences(
-                                                        "shaftoli",
-                                                        Context.MODE_PRIVATE
-                                                    ).edit()
-                                                    userType.putString("userType", collectionName)
-                                                    userType.apply()
-                                                    finish()
-                                                }
-                                                .addOnFailureListener {
-                                                    binding.progressBar.visibility = View.GONE
-                                                    Toast.makeText(
-                                                        this,
-                                                        "Registration Error.",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-
-                                        }
-                                    }
-
-                            }
-                        }
-
-                } else {
-                    Toast.makeText(this, "Registration Error.", Toast.LENGTH_SHORT).show()
-                    binding.progressBar.visibility = View.GONE
+        Firebase.firestore.collection(role.collection).document(user.uid)
+            .set(profile)
+            .addOnSuccessListener {
+                user.sendEmailVerification().addOnCompleteListener {
+                    // New accounts sign in only after confirming their email address.
+                    Firebase.auth.signOut()
+                    setLoading(false)
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.registered_title)
+                        .setMessage(getString(R.string.registered_message, email))
+                        .setCancelable(false)
+                        .setPositiveButton(R.string.go_to_login) { _, _ -> openLogin() }
+                        .show()
                 }
             }
-        }
+            .addOnFailureListener {
+                // Don't leave an account behind that has no profile.
+                user.delete()
+                setLoading(false)
+                showMessage(getString(R.string.error_registration))
+            }
+    }
+
+    private fun showMessage(message: String) {
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 }

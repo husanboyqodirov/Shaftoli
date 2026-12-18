@@ -1,223 +1,208 @@
 package softromeda.shaftoli
 
-import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.InputMethodManager
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
-import android.widget.Toast
+import android.widget.EditText
 import androidx.fragment.app.Fragment
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
-import com.google.firebase.auth.ktx.auth
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.firestore.firestore
 import softromeda.shaftoli.databinding.FragmentRecVacancyBinding
+import java.text.DateFormat
+import java.util.Locale
+import java.util.TimeZone
 
+/** Form for a recruiter to post a new vacancy. */
 class RecVacancyFrag : Fragment() {
-    private lateinit var binding: FragmentRecVacancyBinding
+    private var _binding: FragmentRecVacancyBinding? = null
+    private val binding get() = _binding!!
+
+    private var timeFrom = ""
+    private var timeUntil = ""
+    private var deadline = ""
+    private var field = ""
+    private var categories = ""
+
+    private val pickCategory = registerForActivityResult(CategoryActivity.Pick()) { result ->
+        if (result != null) {
+            field = result.first
+            categories = result.second
+            _binding?.btnChooseCategory?.text = field
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentRecVacancyBinding.inflate(inflater, container, false)
-        val view = binding.root
+    ): View {
+        _binding = FragmentRecVacancyBinding.inflate(inflater, container, false)
 
-        val countries = listOf(
-            "Uzbekistan",
-            "Turkmenistan",
-            "Kazakhstan",
-            "Kyrgyzstan",
-            "Tajikistan",
-            "Afghanistan"
-        )
-        var adapter = ArrayAdapter(requireContext(), R.layout.list_item, countries)
-        (binding.txtCountry.editText as? AutoCompleteTextView)?.setAdapter(adapter)
+        binding.txtCountryText.setSimpleItems(R.array.countries)
+        binding.txtDegreeLevel.setSimpleItems(R.array.education_levels)
 
-        val levels = listOf(
-            "Associate",
-            "Bachelor's",
-            "Master's",
-            "Doctoral",
-            "Not needed"
-        )
-        adapter = ArrayAdapter(requireContext(), R.layout.list_item, levels)
-        (binding.txtLevel.editText as? AutoCompleteTextView)?.setAdapter(adapter)
-
-        binding.btnChooseCategory.setOnClickListener {
-            startActivity(Intent(context, CategoryActivity::class.java))
-        }
-
-        getProfileInfo()
-
-        binding.txtTimeFrom.setOnClickListener {
-            val picker =
-                MaterialTimePicker.Builder()
-                    .setTimeFormat(TimeFormat.CLOCK_12H)
-                    .setHour(8)
-                    .setMinute(0)
-                    .build()
-            fragmentManager?.let { it1 -> picker.show(it1, "tag") };
-
-            picker.addOnPositiveButtonClickListener {
-                val chosenTime = picker.hour.toString() + ":" + picker.minute.toString()
-                binding.txtTimeFrom.text = chosenTime
-            }
-        }
-
-        binding.txtTimeUntil.setOnClickListener {
-            val picker =
-                MaterialTimePicker.Builder()
-                    .setTimeFormat(TimeFormat.CLOCK_12H)
-                    .setHour(8)
-                    .setMinute(0)
-                    .build()
-            fragmentManager?.let { it1 -> picker.show(it1, "tag") };
-
-            picker.addOnPositiveButtonClickListener {
-                val chosenTime = picker.hour.toString() + ":" + picker.minute.toString()
-                binding.txtTimeUntil.text = chosenTime
-            }
-        }
-
-        var txtDeadline = ""
-
-        binding.btnDeadline.setOnClickListener {
-            val datePicker =
-                MaterialDatePicker.Builder.datePicker()
-                    .setTitleText("Select Vacancy Deadline ")
-                    .build()
-
-            fragmentManager?.let { it1 -> datePicker.show(it1, "Tag") }
-
-            datePicker.addOnPositiveButtonClickListener {
-                txtDeadline = datePicker.headerText
-                Toast.makeText(context, txtDeadline, Toast.LENGTH_SHORT).show()
-            }
-        }
-
+        binding.btnChooseCategory.setOnClickListener { pickCategory.launch(Unit) }
+        binding.txtTimeFrom.setOnClickListener { pickTime(isStart = true) }
+        binding.txtTimeUntil.setOnClickListener { pickTime(isStart = false) }
+        binding.btnDeadline.setOnClickListener { pickDeadline() }
         binding.btnAnnounce.setOnClickListener {
             it.hideKeyboard()
+            if (validate()) confirmAndPost()
+        }
 
-            context?.let { it1 ->
-                MaterialAlertDialogBuilder(
-                    it1,
-                    R.style.ThemeOverlay_MaterialComponents_MaterialAlertDialog_FullWidthButtons
-                )
-                    .setTitle("Please confirm")
-                    .setMessage("Are you sure you want post this vacancy?")
-                    .setNegativeButton("No Cancel") { _, _ ->
-                    }
-                    .setPositiveButton("Yes Post") { _, _ ->
-                        val txtVacancyName = binding.txtVacancyName.text.toString()
-                        val txtRecruiter = binding.txtRecruiter.text.toString()
-                        val txtAddress = binding.txtAddress.text.toString()
-                        val txtState = binding.txtState.text.toString()
-                        val txtCountry = binding.txtCountryText.text.toString()
-                        val txtSalary = binding.txtSalary.text.toString()
-                        val txtEducation = binding.txtDegreeLevel.text.toString()
-                        val txtTimeFrom = binding.txtTimeFrom.text.toString()
-                        val txtTimeUntil = binding.txtTimeUntil.text.toString()
-                        val txtPhone = binding.txtPhone.text.toString()
-                        val txtEmail = binding.txtEmail.text.toString()
-                        val txtDescription = binding.txtDescription.text.toString()
-                        val txtSkill = binding.txtSkills.text.toString()
+        fillFromProfile()
+        return binding.root
+    }
 
-                        val sharedPreferences =
-                            context?.getSharedPreferences("shaftoli", Activity.MODE_PRIVATE)
-                        if (sharedPreferences != null) {
-                            if (sharedPreferences.getString("chosenCats", "") != "") {
-                                val txtCategory = sharedPreferences.getString("chosenCats", "")
-                                val txtField = sharedPreferences.getString("jobField", "")
-
-                                val db = Firebase.firestore
-
-                                db.collection("vacancies")
-                                    .add(
-                                        mapOf(
-                                            "title" to txtVacancyName,
-                                            "recruiter" to txtRecruiter,
-                                            "address" to txtAddress,
-                                            "applicants" to "",
-                                            "field" to txtField,
-                                            "state" to txtState,
-                                            "country" to txtCountry,
-                                            "salary" to txtSalary,
-                                            "education" to txtEducation,
-                                            "timeFrom" to txtTimeFrom,
-                                            "timeUntil" to txtTimeUntil,
-                                            "phone" to txtPhone,
-                                            "email" to txtEmail,
-                                            "description" to txtDescription,
-                                            "skills" to txtSkill,
-                                            "category" to txtCategory,
-                                            "deadline" to txtDeadline,
-                                            "rec_token" to Firebase.auth.currentUser?.uid,
-                                            "created" to FieldValue.serverTimestamp()
-                                        )
-                                    )
-                                    .addOnSuccessListener {
-                                        val userType = context?.getSharedPreferences(
-                                            "shaftoli",
-                                            Context.MODE_PRIVATE
-                                        )?.edit()
-                                        userType?.putString("chosenCats", "")
-                                        userType?.apply()
-                                        Snackbar.make(
-                                            binding.snackViewPost,
-                                            "Vacancy is posted successfully!",
-                                            Snackbar.LENGTH_LONG
-                                        )
-                                            .setAction("OK") {}.show()
-                                    }
-                                    .addOnFailureListener {
-                                        Toast.makeText(
-                                            context,
-                                            "Error in creating announcement.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "Please choose category.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                    .show()
+    private fun pickTime(isStart: Boolean) {
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(if (isStart) 9 else 18)
+            .setMinute(0)
+            .setTitleText(if (isStart) R.string.time_from else R.string.time_until)
+            .build()
+        picker.addOnPositiveButtonClickListener {
+            // Zero-padded, so 9:05 is stored as "09:05" and not "9:5".
+            val time = String.format(Locale.ROOT, "%02d:%02d", picker.hour, picker.minute)
+            if (isStart) {
+                timeFrom = time
+                binding.txtTimeFrom.text = time
+            } else {
+                timeUntil = time
+                binding.txtTimeUntil.text = time
             }
         }
-        return view
+        picker.show(childFragmentManager, "time")
     }
 
-    private fun getProfileInfo() {
-        val docRef = Firebase.auth.currentUser?.let { it1 ->
-            Firebase.firestore.collection("recruiters").document(
-                it1.uid
+    private fun pickDeadline() {
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(R.string.select_deadline)
+            .setCalendarConstraints(
+                CalendarConstraints.Builder()
+                    .setValidator(DateValidatorPointForward.now())
+                    .build()
+            )
+            .build()
+        picker.addOnPositiveButtonClickListener { millis ->
+            // The picker returns midnight UTC for the chosen day, so format it in UTC too.
+            val format = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.US)
+            format.timeZone = TimeZone.getTimeZone("UTC")
+            deadline = format.format(millis)
+            binding.btnDeadline.text = deadline
+        }
+        picker.show(childFragmentManager, "deadline")
+    }
+
+    private fun EditText.value() = text.toString().trim()
+
+    private fun validate(): Boolean = with(binding) {
+        txtVacancyName.error = if (txtVacancyName.value().isBlank()) getString(R.string.error_required) else null
+        txtRecruiter.error = if (txtRecruiter.value().isBlank()) getString(R.string.error_required) else null
+        val salary = txtSalary.value()
+        txtSalary.error = if (salary.isNotBlank() && Validation.parseSalary(salary) == null)
+            getString(R.string.error_salary_invalid) else null
+        txtPhone.error = if (Validation.isValidPhone(txtPhone.value())) null else getString(R.string.error_phone_invalid)
+        val email = txtEmail.value()
+        txtEmail.error = if (email.isBlank() || Validation.isValidEmail(email)) null else getString(R.string.error_email_invalid)
+
+        val firstError = listOf(txtVacancyName, txtRecruiter, txtSalary, txtPhone, txtEmail)
+            .firstOrNull { it.error != null }
+        if (firstError != null) {
+            firstError.requestFocus()
+            return false
+        }
+        if (categories.isBlank()) {
+            Snackbar.make(snackViewPost, R.string.choose_category_first, Snackbar.LENGTH_LONG).show()
+            return false
+        }
+        return true
+    }
+
+    private fun confirmAndPost() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.confirm_post_title)
+            .setMessage(R.string.confirm_post_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.post) { _, _ -> post() }
+            .show()
+    }
+
+    private fun post() {
+        val uid = Firebase.auth.currentUser?.uid ?: return
+        val vacancy = with(binding) {
+            mapOf(
+                "title" to txtVacancyName.value().take(Validation.MAX_NAME_LENGTH),
+                "recruiter" to txtRecruiter.value().take(Validation.MAX_NAME_LENGTH),
+                "address" to txtAddress.value().take(Validation.MAX_TEXT_LENGTH),
+                "applicants" to "",
+                "field" to field,
+                "state" to txtState.value().take(Validation.MAX_NAME_LENGTH),
+                "country" to txtCountryText.value(),
+                "salary" to (Validation.parseSalary(txtSalary.value())?.let { Validation.formatSalary(it) } ?: ""),
+                "education" to txtDegreeLevel.value(),
+                "timeFrom" to timeFrom,
+                "timeUntil" to timeUntil,
+                "phone" to txtPhone.value(),
+                "email" to txtEmail.value(),
+                "description" to txtDescription.value().take(Validation.MAX_TEXT_LENGTH),
+                "skills" to txtSkills.value().take(Validation.MAX_TEXT_LENGTH),
+                "category" to categories,
+                "deadline" to deadline,
+                "rec_token" to uid,
+                "created" to FieldValue.serverTimestamp()
             )
         }
-        docRef?.get()?.addOnSuccessListener { document ->
-            binding.txtRecruiter.setText(document.data?.get("name") as String)
-            binding.txtEmail.setText(document.data?.get("email") as String)
-            binding.txtPhone.setText(document.data?.get("phone") as String)
-        }
+        binding.btnAnnounce.isEnabled = false
+        Firebase.firestore.collection(Vacancies.COLLECTION).add(vacancy)
+            .addOnSuccessListener {
+                val b = _binding ?: return@addOnSuccessListener
+                b.btnAnnounce.isEnabled = true
+                clearForm()
+                Snackbar.make(b.snackViewPost, R.string.vacancy_posted, Snackbar.LENGTH_LONG).show()
+            }
+            .addOnFailureListener {
+                val b = _binding ?: return@addOnFailureListener
+                b.btnAnnounce.isEnabled = true
+                Snackbar.make(b.snackViewPost, R.string.error_generic, Snackbar.LENGTH_LONG).show()
+            }
     }
 
-    private fun View.hideKeyboard() {
-        val inputManager =
-            context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputManager.hideSoftInputFromWindow(windowToken, 0)
+    /** Empties the vacancy-specific fields but keeps the recruiter's own contact details. */
+    private fun clearForm() = with(binding) {
+        listOf(txtVacancyName, txtAddress, txtState, txtSalary, txtDescription, txtSkills)
+            .forEach { it.text = null }
+        txtCountryText.setText("", false)
+        txtDegreeLevel.setText("", false)
+        timeFrom = ""; timeUntil = ""; deadline = ""; field = ""; categories = ""
+        txtTimeFrom.setText(R.string.time_from)
+        txtTimeUntil.setText(R.string.time_until)
+        btnDeadline.setText(R.string.deadline)
+        btnChooseCategory.setText(R.string.category)
+    }
+
+    private fun fillFromProfile() {
+        val uid = Firebase.auth.currentUser?.uid ?: return
+        Firebase.firestore.collection(UserRole.RECRUITER.collection).document(uid).get()
+            .addOnSuccessListener { doc ->
+                val b = _binding ?: return@addOnSuccessListener
+                if (b.txtRecruiter.value().isBlank()) b.txtRecruiter.setText(doc.str("name"))
+                if (b.txtEmail.value().isBlank()) b.txtEmail.setText(doc.str("email"))
+                if (b.txtPhone.value().isBlank()) b.txtPhone.setText(doc.str("phone"))
+            }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

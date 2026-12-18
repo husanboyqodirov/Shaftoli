@@ -23,6 +23,7 @@
                 android:layout_width="100dp"
                 android:layout_height="100dp"
                 android:layout_gravity="center"
+                android:contentDescription="@string/app_name"
                 android:src="@drawable/logo" />
 
             <LinearLayout
@@ -39,13 +40,13 @@
                     android:layout_marginVertical="16dp"
                     android:fontFamily="@font/gafata"
                     android:gravity="center_horizontal"
-                    android:text="Shaftoli"
+                    android:text="@string/app_name"
                     android:textColor="@color/blueWelcome"
                     android:textSize="28sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:startIconDrawable="@drawable/ic_email">
@@ -54,25 +55,38 @@
                         android:id="@+id/etLoginEmail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:autofillHints="emailAddress"
                         android:hint="@string/email"
+                        android:imeOptions="actionNext"
                         android:inputType="textEmailAddress" />
                 </com.google.android.material.textfield.TextInputLayout>
 
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    app:endIconMode="password_toggle"
                     app:startIconDrawable="@drawable/ic_key">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etLoginPass"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:autofillHints="password"
                         android:hint="@string/password"
+                        android:imeOptions="actionDone"
                         android:inputType="textPassword" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/tvForgotPassword"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:text="@string/forgot_password" />
 
                 <ProgressBar
                     android:id="@+id/prBarLogin"
@@ -88,8 +102,7 @@
                     android:id="@+id/btnLogin"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"
-                    android:layout_marginTop="24dp"
-                    android:backgroundTint="#0066ff"
+                    android:layout_marginTop="12dp"
                     android:text="@string/login"
                     app:cornerRadius="20dp" />
 
@@ -111,6 +124,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
                         android:text="@string/register_here"
                         android:textColor="@color/teal_700"
                         android:textSize="20sp"
@@ -125,5 +141,6 @@
         android:layout_width="match_parent"
         android:layout_height="220dp"
         android:layout_marginTop="90dp"
+        android:importantForAccessibility="no"
         android:src="@drawable/login_back" />
 </LinearLayout>

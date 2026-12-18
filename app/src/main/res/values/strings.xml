@@ -1,34 +1,226 @@
 <resources>
-    <string name="app_name">Shaftoli</string>
+    <string name="app_name" translatable="false">Shaftoli</string>
+    <string name="app_version" translatable="false">v2.0</string>
+    <string name="copyright" translatable="false">© Husanboy, 2022</string>
+
+    <!-- Welcome -->
     <string name="welcomeSlide1">It is easy. Search jobs based on your skills, qualifications and experience.</string>
     <string name="welcomeSlide2">Find jobs in your city, near your town or close to your neighborhood.</string>
-    <string name="welcomeSlide3">Do you need to hire employee? Post your available vacancies on our board and find a matching applicant.</string>
-    <string name="welcomeSlide4">Connect with people, check out their resumes and hire them in your company and grow your business.</string>
+    <string name="welcomeSlide3">Do you need to hire an employee? Post your vacancies on our board and find a matching applicant.</string>
+    <string name="welcomeSlide4">Connect with people, check out their resumes, hire them and grow your business.</string>
     <string name="next">Next</string>
     <string name="skip">Skip</string>
-    <string name="job_title">Implementation and Maintenance Specialist (Banking Software)</string>
-    <string name="company_name">Banks Soft Systems, Ltd.</string>
-    <string name="location">Tashkent</string>
-    <string name="salary">4000 ~ 4500</string>
-    <string name="job_time">9AM ~ 6PM</string>
-    <string name="notice_txt">By using our service, you agree to acknowledge our <u>Terms of Use</u> and <u>Privacy Policy.</u></string>
-    <string name="apply_confirm">Once you apply for this job, recruiter can see your info such as: address, education, speciality, skills, work history and self introduction. Do you agree?</string>
-    <string name="about_desc">Shaftoli is an online service that allows members (both workers and employers) to create profiles and connect with each other in an online social network which may represent real-world professional relationships.</string>
+    <string name="start">Get started</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+
+    <!-- Sign in and registration -->
+    <string name="notice_txt">By using our service, you agree to our <u>Terms of Use</u> and <u>Privacy Policy</u>.</string>
     <string name="job_hunter">Job Hunter</string>
     <string name="recruiter">Recruiter</string>
+    <string name="account_type">Account type</string>
     <string name="email">Email</string>
     <string name="password">Password</string>
-    <string name="login">Login</string>
+    <string name="login">Log in</string>
     <string name="not_registered_yet">Not registered yet?</string>
     <string name="register_here">Register here</string>
     <string name="registration">Registration</string>
     <string name="full_name">Full name</string>
     <string name="male">Male</string>
     <string name="female">Female</string>
-    <string name="confirm_password">Confirm Password</string>
+    <string name="confirm_password">Confirm password</string>
     <string name="i_m_searching_for_a_job">I\'m searching for a job</string>
     <string name="i_m_searching_for_an_employee">I\'m searching for an employee</string>
     <string name="register">Register</string>
     <string name="already_registered">Already registered?</string>
-    <string name="login_here">Login here</string>
+    <string name="login_here">Log in here</string>
+    <string name="password_rules">At least 8 characters, with letters and numbers</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="reset_password_title">Reset password</string>
+    <string name="reset_password_message">Enter your account email and we\'ll send you a link to choose a new password.</string>
+    <string name="reset_password_sent">If an account uses that email, a reset link is on its way.</string>
+    <string name="verify_email_title">Please confirm your email</string>
+    <string name="verify_email_message">We sent a confirmation link to %1$s. Open it, then log in again.</string>
+    <string name="resend_email">Resend email</string>
+    <string name="verification_sent">Confirmation email sent.</string>
+    <string name="registered_title">Almost done</string>
+    <string name="registered_message">Your account is created. We sent a confirmation link to %1$s. Open it, then log in.</string>
+    <string name="go_to_login">Go to login</string>
+    <string name="log_out">Log out</string>
+    <string name="log_out_question">Log out of Shaftoli?</string>
+
+    <!-- Errors -->
+    <string name="error_required">This field is required</string>
+    <string name="error_name_empty">Please enter a name (up to 80 characters)</string>
+    <string name="error_email_invalid">Please enter a valid email address</string>
+    <string name="error_password_empty">Please enter your password</string>
+    <string name="error_password_mismatch">Passwords don\'t match</string>
+    <string name="error_gender_empty">Please choose a gender</string>
+    <string name="error_phone_invalid">Please enter a valid phone number</string>
+    <string name="error_website_invalid">Please enter a valid web address</string>
+    <string name="error_salary_invalid">Please enter the salary as a number</string>
+    <string name="error_weak_password">Use at least 8 characters, with letters and numbers</string>
+    <string name="error_email_in_use">An account with this email already exists</string>
+    <string name="error_wrong_credentials">The email or password is incorrect</string>
+    <string name="error_too_many_attempts">Too many attempts. Please wait a moment and try again.</string>
+    <string name="error_network">No internet connection. Please check your connection.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_loading">Couldn\'t load. Pull down or tap Retry.</string>
+    <string name="error_no_profile">No profile was found for this account</string>
+    <string name="error_registration">Registration failed. Please try again.</string>
+    <string name="retry">Retry</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="send">Send</string>
+    <string name="remove">Remove</string>
+    <string name="done">Done</string>
+    <string name="clear">Clear filters</string>
+    <string name="about_app">About Shaftoli</string>
+    <string name="edit_profile">Edit your profile</string>
+    <string name="profile_updated">Profile updated</string>
+
+    <!-- Jobs, search and favorites -->
+    <string name="deadline_value">Deadline: %1$s</string>
+    <string name="all_fields">All fields</string>
+    <string name="my_speciality">My speciality</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_salary">Salary</string>
+    <string name="sort_newest_first">Newest first</string>
+    <string name="sort_oldest_first">Oldest first</string>
+    <string name="empty_jobs">No vacancies yet. Pull down to refresh.</string>
+    <string name="empty_my_field">No vacancies in your speciality yet. Set your field in Profile, or choose All fields.</string>
+    <string name="empty_search">No vacancies match these filters.</string>
+    <string name="empty_favorites">You haven\'t saved any vacancies yet.</string>
+    <string name="empty_posted">You haven\'t posted any vacancies yet.</string>
+    <string name="empty_applied">You have not applied for any job yet!</string>
+    <string name="empty_applicants">No applicants for any job yet!</string>
+    <string name="search_prompt">Set the filters you want and tap Search.</string>
+    <string name="search_jobs_hint">Job title, company or skill</string>
+    <string name="any_category">Any category</string>
+    <string name="any_degree">Any degree</string>
+    <string name="degree">Degree</string>
+    <string name="min_salary">Min salary</string>
+    <string name="max_salary">Max salary</string>
+    <string name="vacancies_i_saved">Vacancies I saved</string>
+    <string name="favorites_hint">Long-press a vacancy to remove it.</string>
+    <string name="vacancies_i_posted">Vacancies I posted</string>
+    <string name="save_to_favorites_question">Save this vacancy to your favorites?</string>
+    <string name="saved_to_favorites">Saved to favorites</string>
+    <string name="remove_from_favorites_question">Remove this vacancy from your favorites?</string>
+    <string name="removed_from_favorites">Removed from favorites</string>
+
+    <!-- Vacancy and applications -->
+    <string name="vacancy_removed">This vacancy is no longer available.</string>
+    <string name="apply_confirm">Once you apply, the recruiter can see your profile: address, education, speciality, skills, work history and self introduction, plus what you enter above.</string>
+    <string name="application">Application</string>
+    <string name="yes_apply">Apply</string>
+    <string name="applied">Application sent. The recruiter will contact you.</string>
+    <string name="already_applied">You have already applied for this vacancy.</string>
+    <string name="no_experience">None</string>
+    <string name="experience_value">Experience: %1$s</string>
+    <string name="email_subject">Job application</string>
+    <string name="email_body">Hello,\n\nI am writing about the vacancy you posted on Shaftoli.</string>
+    <string name="choose_email_app">Choose an email app</string>
+    <string name="no_email_app">No email app is installed.</string>
+    <string name="status_you_accepted">You have accepted this applicant.</string>
+    <string name="status_you_rejected">You have rejected this applicant.</string>
+    <string name="label_applicant">Applicant:</string>
+    <string name="label_applied_at">Applied:</string>
+    <string name="label_status">Status:</string>
+    <string name="choose_category">Choose a field</string>
+    <string name="choose_category_first">Please choose a field and at least one category.</string>
+    <string name="time_from">From</string>
+    <string name="time_until">Until</string>
+    <string name="select_deadline">Vacancy deadline</string>
+    <string name="confirm_post_title">Post this vacancy?</string>
+    <string name="confirm_post_message">Job hunters will see it right away.</string>
+    <string name="post">Post</string>
+    <string name="vacancy_posted">Vacancy posted.</string>
+
+    <!-- Profiles -->
+    <string name="field">Field</string>
+    <string name="work_history">Work history</string>
+    <string name="self_introduction">Self introduction</string>
+    <string name="website">Website</string>
+    <string name="employees">Employees</string>
+    <string name="company_name_hint">Company name</string>
+    <string name="about_company">About the company</string>
+    <string name="about_desc">Shaftoli is an online service where job hunters and employers create profiles and connect with each other.</string>
+
+    <!-- Generated from text that was typed straight into the layouts -->
+    <string name="label_gender">Gender:</string>
+    <string name="label_address">Address:</string>
+    <string name="label_education">Education:</string>
+    <string name="label_field">Field:</string>
+    <string name="label_skills">Skills:</string>
+    <string name="label_email">Email:</string>
+    <string name="label_phone">Phone:</string>
+    <string name="label_work_history">Work history:</string>
+    <string name="label_self_introduction">Self introduction:</string>
+    <string name="modify">Modify</string>
+    <string name="reject">Reject</string>
+    <string name="accept">Accept</string>
+    <string name="name">Name</string>
+    <string name="education">Education</string>
+    <string name="skills">Skills</string>
+    <string name="do_you_have_job_experience">Do you have job experience?</string>
+    <string name="phone">Phone</string>
+    <string name="job_title">Job Title</string>
+    <string name="label_recruiter">Recruiter:</string>
+    <string name="label_salary">Salary:</string>
+    <string name="label_time">Time:</string>
+    <string name="label_category">Category:</string>
+    <string name="label_description">Description:</string>
+    <string name="label_required_skills">Required Skills:</string>
+    <string name="label_level_of_degree">Level of Degree:</string>
+    <string name="call">Call</string>
+    <string name="apply_for_this_vacancy">Apply for this vacancy</string>
+    <string name="softromeda_inc">Softromeda, Inc.</string>
+    <string name="label_website">Website:</string>
+    <string name="label_employees">Employees:</string>
+    <string name="vacancy_name">Vacancy name</string>
+    <string name="address">Address</string>
+    <string name="state">State</string>
+    <string name="country">Country</string>
+    <string name="salary">Salary</string>
+    <string name="level_of_degree">Level of Degree</string>
+    <string name="from">From</string>
+    <string name="until">Until</string>
+    <string name="description">Description</string>
+    <string name="required_skills">Required Skills</string>
+    <string name="deadline">Deadline</string>
+    <string name="category">Category</string>
+    <string name="create_announcement">Create Announcement</string>
+    <string name="jobs">Jobs</string>
+    <string name="search">Search</string>
+    <string name="favorites">Favorites</string>
+    <string name="applications">Applications</string>
+    <string name="profile">Profile</string>
+    <string name="posted_jobs">Posted Jobs</string>
+    <string name="new_vacancy">New Vacancy</string>
+    <string name="applicants">Applicants</string>
+
+    <plurals name="years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+
+    <string-array name="education_levels">
+        <item>Associate</item>
+        <item>Bachelor\'s</item>
+        <item>Master\'s</item>
+        <item>Doctoral</item>
+        <item>Not needed</item>
+    </string-array>
+
+    <string-array name="countries">
+        <item>Uzbekistan</item>
+        <item>Turkmenistan</item>
+        <item>Kazakhstan</item>
+        <item>Kyrgyzstan</item>
+        <item>Tajikistan</item>
+        <item>Afghanistan</item>
+    </string-array>
 </resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static two-layer wave shown at the top of the welcome screens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="80dp"
+    android:viewportWidth="360"
+    android:viewportHeight="80">
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="@color/blueWelcome"
+        android:pathData="M0,0 L360,0 L360,52 C300,80 240,30 180,46 C120,62 60,82 0,56 Z" />
+    <path
+        android:fillColor="@color/blueWelcome"
+        android:pathData="M0,0 L360,0 L360,36 C290,62 230,18 170,32 C110,46 50,64 0,40 Z" />
+</vector>

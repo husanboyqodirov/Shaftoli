@@ -1,90 +1,166 @@
 package softromeda.shaftoli
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.View
-import android.view.inputmethod.InputMethodManager
-import android.widget.Toast
+import android.view.inputmethod.EditorInfo
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputEditText
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
 import softromeda.shaftoli.databinding.LoginBinding
 
-
 class LoginActivity : AppCompatActivity() {
-    var mAuth: FirebaseAuth? = null
     private lateinit var binding: LoginBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = LoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        mAuth = FirebaseAuth.getInstance()
+        binding.root.applySystemBarPadding()
 
         binding.btnLogin.setOnClickListener {
             it.hideKeyboard()
             loginUser()
         }
+        binding.etLoginPass.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                v.hideKeyboard()
+                loginUser()
+                true
+            } else false
+        }
+        binding.tvForgotPassword.setOnClickListener { showPasswordReset() }
         binding.tvRegisterHere.setOnClickListener {
             startActivity(Intent(this, SignUpActivity::class.java))
             finish()
         }
     }
 
-    private fun View.hideKeyboard() {
-        val inputManager =
-            context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputManager.hideSoftInputFromWindow(windowToken, 0)
+    private fun setLoading(loading: Boolean) {
+        binding.prBarLogin.visibility = if (loading) View.VISIBLE else View.GONE
+        binding.btnLogin.isEnabled = !loading
     }
 
     private fun loginUser() {
-        binding.prBarLogin.visibility = View.VISIBLE
-        val email = binding.etLoginEmail.text.toString()
-        val password: String = binding.etLoginPass.text.toString()
-        if (TextUtils.isEmpty(email)) {
-            binding.prBarLogin.visibility = View.GONE
-            binding.etLoginEmail.error = "Email cannot be empty."
+        val email = binding.etLoginEmail.text.toString().trim()
+        val password = binding.etLoginPass.text.toString()
+        binding.etLoginEmail.error = null
+        binding.etLoginPass.error = null
+
+        if (!Validation.isValidEmail(email)) {
+            binding.etLoginEmail.error = getString(R.string.error_email_invalid)
             binding.etLoginEmail.requestFocus()
-        } else if (TextUtils.isEmpty(password)) {
-            binding.prBarLogin.visibility = View.GONE
-            binding.etLoginPass.error = "Password cannot be empty."
+            return
+        }
+        if (password.isEmpty()) {
+            binding.etLoginPass.error = getString(R.string.error_password_empty)
             binding.etLoginPass.requestFocus()
-        } else {
-            mAuth!!.signInWithEmailAndPassword(email, password).addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    var token = Firebase.auth.currentUser?.uid
-                    token = token.toString()
-                    val userType = getSharedPreferences("shaftoli", Context.MODE_PRIVATE).edit()
-                    Firebase.firestore.collection("job_hunters")
-                        .get()
-                        .addOnSuccessListener { result ->
-                            for (document in result) {
-                                if (document.data["token"] == token) {
-                                    startActivity(Intent(this, JobHunterActivity::class.java))
-                                    userType.putString("userType", "job_hunter")
-                                    userType.putString("myField", document.data["field"] as String)
-                                    userType.apply()
-                                    finish()
-                                    return@addOnSuccessListener
-                                }
-                            }
-                            startActivity(Intent(this, RecruiterActivity::class.java))
-                            userType.putString("userType", "recruiter")
-                            userType.apply()
-                            finish()
-                        }
-                    binding.prBarLogin.visibility = View.GONE
+            return
+        }
+
+        setLoading(true)
+        Firebase.auth.signInWithEmailAndPassword(email, password)
+            .addOnSuccessListener { result ->
+                val user = result.user
+                if (user == null) {
+                    setLoading(false)
+                    showMessage(getString(R.string.error_generic))
+                } else if (!user.isEmailVerified) {
+                    setLoading(false)
+                    showVerifyEmailDialog(user)
                 } else {
-                    Toast.makeText(this, "Please check your email and password.", Toast.LENGTH_LONG)
-                        .show()
-                    binding.prBarLogin.visibility = View.GONE
+                    openHome(user)
                 }
             }
+            .addOnFailureListener { error ->
+                setLoading(false)
+                showMessage(Account.errorMessage(this, error))
+            }
+    }
+
+    private fun openHome(user: FirebaseUser) {
+        Account.resolveRole(
+            user.uid,
+            onResult = { role, profile ->
+                if (role == null || profile == null) {
+                    setLoading(false)
+                    Firebase.auth.signOut()
+                    showMessage(getString(R.string.error_no_profile))
+                } else {
+                    Account.removeLegacyPassword(profile)
+                    Account.remember(this, role, profile)
+                    startActivity(Account.homeIntent(this, role))
+                    finish()
+                }
+            },
+            onError = {
+                setLoading(false)
+                Firebase.auth.signOut()
+                showMessage(getString(R.string.error_network))
+            }
+        )
+    }
+
+    /** Unverified accounts can't sign in; offer to send the verification email again. */
+    private fun showVerifyEmailDialog(user: FirebaseUser) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.verify_email_title)
+            .setMessage(getString(R.string.verify_email_message, user.email.orEmpty()))
+            .setPositiveButton(R.string.ok) { _, _ -> Firebase.auth.signOut() }
+            .setNeutralButton(R.string.resend_email) { _, _ ->
+                user.sendEmailVerification()
+                    .addOnCompleteListener { task ->
+                        Firebase.auth.signOut()
+                        showMessage(
+                            getString(
+                                if (task.isSuccessful) R.string.verification_sent
+                                else R.string.error_too_many_attempts
+                            )
+                        )
+                    }
+            }
+            .setOnCancelListener { Firebase.auth.signOut() }
+            .show()
+    }
+
+    private fun showPasswordReset() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_reset_password, null)
+        val emailField = dialogView.findViewById<TextInputEditText>(R.id.etResetEmail)
+        emailField.setText(binding.etLoginEmail.text)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.reset_password_title)
+            .setMessage(R.string.reset_password_message)
+            .setView(dialogView)
+            .setPositiveButton(R.string.send, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val email = emailField.text.toString().trim()
+                if (!Validation.isValidEmail(email)) {
+                    emailField.error = getString(R.string.error_email_invalid)
+                    return@setOnClickListener
+                }
+                // The same message is shown whether or not the address has an account,
+                // so the form can't be used to find out who is registered.
+                Firebase.auth.sendPasswordResetEmail(email)
+                    .addOnCompleteListener {
+                        dialog.dismiss()
+                        showMessage(getString(R.string.reset_password_sent))
+                    }
+            }
         }
+        dialog.show()
+    }
+
+    private fun showMessage(message: String) {
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 }

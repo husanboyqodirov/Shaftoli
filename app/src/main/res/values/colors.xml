@@ -1,15 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Brand -->
+    <color name="brand_primary">#1E6FD9</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#D6E3FF</color>
+    <color name="brand_on_primary_container">#001B3E</color>
+    <color name="brand_secondary">#7C4DFF</color>
+    <color name="brand_on_secondary">#FFFFFF</color>
+    <color name="brand_secondary_container">#E9DDFF</color>
+    <color name="brand_on_secondary_container">#22005D</color>
+    <color name="brand_surface">#FBFCFF</color>
+    <color name="brand_background">#F4F7FC</color>
+
+    <color name="card_surface">#FFFFFF</color>
+    <color name="star_yellow">#F5B400</color>
+
+    <color name="status_accepted">#1B873F</color>
+    <color name="status_rejected">#C62828</color>
+    <color name="status_waiting">#6B6F76</color>
+
+    <!-- The four letters of the logo on the About screen -->
+    <color name="logo_1">#FF9999</color>
+    <color name="logo_2">#00B8D4</color>
+    <color name="logo_3">#2E9D3A</color>
+    <color name="logo_4">#F5B400</color>
+
+    <!-- Older names still used by some layouts -->
     <color name="purple_500">#FF6200EE</color>
     <color name="teal_200">#FF03DAC5</color>
     <color name="teal_700">#FF018786</color>
-
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
+    <color name="colorPrimary">@color/brand_primary</color>
+    <color name="colorPrimaryDark">#1557B0</color>
     <color name="colorAccent">#FF4081</color>
-
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="blueWelcome">#3399ff</color>
-
+    <color name="blueWelcome">#3399FF</color>
 </resources>

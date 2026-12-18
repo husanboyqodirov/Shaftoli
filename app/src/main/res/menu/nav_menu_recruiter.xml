@@ -5,20 +5,20 @@
     <item
         android:id="@+id/navRecJobPosts"
         android:icon="@drawable/ic_jobs"
-        android:title="Posted Jobs" />
+        android:title="@string/posted_jobs" />
     <item
         android:id="@+id/navRecVacancy"
         android:icon="@drawable/ic_jobpost"
-        android:title="New Vacancy" />
+        android:title="@string/new_vacancy" />
 
     <item
         android:id="@+id/navRecNotification"
         android:icon="@drawable/ic_people"
-        android:title="Applicants" />
+        android:title="@string/applicants" />
 
     <item
         android:id="@+id/navRecProfile"
         android:icon="@drawable/ic_profile"
-        android:title="Profile" />
+        android:title="@string/profile" />
 
 </menu>

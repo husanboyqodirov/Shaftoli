@@ -28,7 +28,7 @@
             android:id="@+id/txtJobTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Job Title"
+            tools:text="Job Title"
             android:textAlignment="center"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Recruiter:"
+                android:text="@string/label_recruiter"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -66,7 +66,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Address:"
+                android:text="@string/label_address"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -90,7 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Salary:"
+                android:text="@string/label_salary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -104,7 +104,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Time:"
+                android:text="@string/label_time"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -128,7 +128,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Category:"
+                android:text="@string/label_category"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -152,7 +152,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Description:"
+                android:text="@string/label_description"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -176,7 +176,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Required Skills:"
+                android:text="@string/label_required_skills"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -200,7 +200,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Level of Degree:"
+                android:text="@string/label_level_of_degree"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -224,7 +224,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Phone:"
+                android:text="@string/label_phone"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -248,7 +248,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="Email:"
+                android:text="@string/label_email"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -271,34 +271,34 @@
 
             <Button
                 android:id="@+id/btnCallJobView"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="60dp"
                 android:layout_marginEnd="20dp"
-                android:drawableLeft="@drawable/ic_phone"
-                android:text="Call" />
+                app:icon="@drawable/ic_phone"
+                android:text="@string/call" />
 
             <Button
                 android:id="@+id/btnEmailJobView"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="60dp"
-                android:drawableLeft="@drawable/ic_email"
-                android:text="Email" />
+                app:icon="@drawable/ic_email"
+                android:text="@string/email" />
         </LinearLayout>
 
     </LinearLayout>
 
     <Button
         android:id="@+id/btnApplyJob"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:layout_alignParentBottom="true"
         android:backgroundTint="@color/blueWelcome"
-        android:drawableLeft="@drawable/ic_send"
-        android:drawableTint="@color/white"
-        android:text="Apply for this vacancy"
+        app:icon="@drawable/ic_send"
+        app:iconTint="@color/white"
+        android:text="@string/apply_for_this_vacancy"
         android:textColor="@color/white"
         app:cornerRadius="20dp" />
 

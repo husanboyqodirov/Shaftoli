@@ -1,32 +1,23 @@
 package softromeda.shaftoli
 
-import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.viewpager.widget.PagerAdapter
+import androidx.annotation.LayoutRes
+import androidx.recyclerview.widget.RecyclerView
 
-class MyAdapter(var layouts: IntArray, var context: Context) : PagerAdapter() {
+/** Shows one static layout per page of the welcome slider. */
+class MyAdapter(@LayoutRes private val layouts: IntArray) :
+    RecyclerView.Adapter<MyAdapter.PageHolder>() {
 
-    private lateinit var inflater: LayoutInflater
+    class PageHolder(view: View) : RecyclerView.ViewHolder(view)
 
-    override fun isViewFromObject(view: View, `object`: Any): Boolean {
-        return view == `object`
-    }
+    override fun getItemViewType(position: Int): Int = layouts[position]
 
-    override fun getCount(): Int {
-        return layouts.size
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder =
+        PageHolder(LayoutInflater.from(parent.context).inflate(viewType, parent, false))
 
-    override fun instantiateItem(container: ViewGroup, position: Int): Any {
-        inflater = context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
-        val v = inflater.inflate(layouts[position], container, false)
-        container.addView(v)
-        return v
-    }
+    override fun onBindViewHolder(holder: PageHolder, position: Int) = Unit
 
-    override fun destroyItem(container: ViewGroup, position: Int, `object`: Any) {
-        val v = `object` as View
-        container.removeView(v)
-    }
+    override fun getItemCount(): Int = layouts.size
 }
