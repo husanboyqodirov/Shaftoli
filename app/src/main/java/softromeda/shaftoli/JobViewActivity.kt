@@ -3,26 +3,23 @@ package softromeda.shaftoli
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.ApiException
+import softromeda.shaftoli.api.ApplicationForm
+import softromeda.shaftoli.api.Job
 import softromeda.shaftoli.databinding.ActivityApplyBinding
 import softromeda.shaftoli.databinding.ActivityJobViewBinding
 
 /** Shows one vacancy and lets a job hunter apply for it. */
 class JobViewActivity : AppCompatActivity() {
     private lateinit var binding: ActivityJobViewBinding
-    private val db = Firebase.firestore
-    private var vacancy: DocumentSnapshot? = null
+    private var vacancy: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -31,41 +28,41 @@ class JobViewActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.applySystemBarPadding()
 
-        val jobId = intent.getStringExtra(EXTRA_JOB_ID)
-        if (jobId.isNullOrBlank()) {
+        val jobId = intent.getLongExtra(EXTRA_JOB_ID, 0)
+        if (jobId == 0L) {
             finish()
             return
         }
 
         // Recruiters open this screen to look at their own posts, so they get no Apply button.
-        binding.btnApplyJob.isVisible =
-            UserRole.fromPref(Prefs.of(this).getString(Prefs.USER_TYPE, null)) == UserRole.JOB_HUNTER
+        binding.btnApplyJob.isVisible = session.role == UserRole.JOB_HUNTER
 
-        db.collection(Vacancies.COLLECTION).document(jobId).get()
-            .addOnSuccessListener { doc ->
-                if (!doc.exists()) {
-                    Snackbar.make(binding.contextV, R.string.vacancy_removed, Snackbar.LENGTH_LONG).show()
-                    binding.pbJobView.isVisible = false
-                    binding.btnApplyJob.isVisible = false
-                    return@addOnSuccessListener
+        lifecycleScope.launch {
+            attempt { api.job(jobId) }
+                .onSuccess { job ->
+                    vacancy = job
+                    show(job)
                 }
-                vacancy = doc
-                show(doc)
-            }
-            .addOnFailureListener {
-                binding.pbJobView.isVisible = false
-                Snackbar.make(binding.contextV, R.string.error_loading, Snackbar.LENGTH_LONG).show()
-            }
+                .onFailure { error ->
+                    binding.pbJobView.isVisible = false
+                    if (error is ApiException && error.status == 404) {
+                        binding.btnApplyJob.isVisible = false
+                        Snackbar.make(binding.contextV, R.string.vacancy_removed, Snackbar.LENGTH_LONG).show()
+                    } else {
+                        Snackbar.make(binding.contextV, Account.errorMessage(this@JobViewActivity, error), Snackbar.LENGTH_LONG).show()
+                    }
+                }
+        }
 
         binding.btnCallJobView.setOnClickListener {
-            val phone = vacancy?.str("phone").orEmpty()
+            val phone = vacancy?.phone.orEmpty()
             if (phone.isNotBlank()) {
                 startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
             }
         }
 
         binding.btnEmailJobView.setOnClickListener {
-            val email = vacancy?.str("email").orEmpty()
+            val email = vacancy?.email.orEmpty()
             if (email.isBlank()) return@setOnClickListener
             // ACTION_SENDTO with a mailto: address opens only email apps, with the address filled in.
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
@@ -81,40 +78,48 @@ class JobViewActivity : AppCompatActivity() {
         binding.btnApplyJob.setOnClickListener { vacancy?.let { showApplyDialog(it) } }
     }
 
-    private fun show(doc: DocumentSnapshot) = with(binding) {
-        txtJobTitle.text = doc.str("title")
-        txtJobRecruiter.text = doc.str("recruiter")
-        txtJobAddress.text = listOf(doc.str("address"), doc.str("state"), doc.str("country"))
+    private fun show(job: Job) = with(binding) {
+        txtJobTitle.text = job.title
+        txtJobRecruiter.text = job.company
+        txtJobAddress.text = listOf(job.address, job.state, job.country)
             .filter { it.isNotBlank() }.joinToString(", ")
-        txtJobSalary.text = doc.str("salary").let { if (it.isBlank()) "" else "$$it" }
-        txtJobTime.text = listOf(doc.str("timeFrom"), doc.str("timeUntil"))
+        txtJobSalary.text = job.salary?.let { "$" + Validation.formatSalary(it) }.orEmpty()
+        txtJobTime.text = listOf(job.timeFrom, job.timeUntil)
             .filter { it.isNotBlank() }.joinToString(" ~ ")
-        txtJobCategory.text = doc.str("category")
-        txtJobDescription.text = doc.str("description")
-        txtJobSkills.text = doc.str("skills")
-        txtJobPhone.text = doc.str("phone")
-        txtJobEmail.text = doc.str("email")
-        txtJobEducation.text = doc.str("education")
-        btnCallJobView.isEnabled = doc.str("phone").isNotBlank()
-        btnEmailJobView.isEnabled = doc.str("email").isNotBlank()
+        txtJobCategory.text = job.category
+        txtJobDescription.text = job.description
+        txtJobSkills.text = job.skills
+        txtJobPhone.text = job.phone
+        txtJobEmail.text = job.email
+        txtJobEducation.text = job.education
+        btnCallJobView.isEnabled = job.phone.isNotBlank()
+        btnEmailJobView.isEnabled = job.email.isNotBlank()
+        showApplied(job.applied)
         pbJobView.isVisible = false
         lyJobView.isVisible = true
     }
 
-    private fun showApplyDialog(job: DocumentSnapshot) {
-        val user = Firebase.auth.currentUser ?: return
+    private fun showApplied(applied: Boolean) {
+        binding.btnApplyJob.isEnabled = !applied
+        binding.btnApplyJob.setText(if (applied) R.string.already_applied_button else R.string.apply_for_this_vacancy)
+    }
+
+    private fun showApplyDialog(job: Job) {
         val form = ActivityApplyBinding.inflate(layoutInflater)
 
-        db.collection(UserRole.JOB_HUNTER.collection).document(user.uid).get()
-            .addOnSuccessListener { me ->
-                form.editName.setText(me.str("name"))
-                if (me.str("gender") == "Female") form.radioButton2.isChecked = true
+        // Fill the form from the job seeker's profile; they can change anything before sending.
+        lifecycleScope.launch {
+            attempt { api.me() }.onSuccess { me ->
+                val profile = me.hunter ?: return@onSuccess
+                form.editName.setText(profile.name)
+                if (profile.gender == "Female") form.radioButton2.isChecked = true
                 else form.radioButton1.isChecked = true
-                form.editEducation.setText(me.str("education"))
-                form.editSkills.setText(me.str("skills"))
-                form.editEmail.setText(me.str("email").ifBlank { user.email.orEmpty() })
-                form.editPhone.setText(me.str("phone"))
+                form.editEducation.setText(profile.education)
+                form.editSkills.setText(profile.skills)
+                form.editEmail.setText(profile.email.ifBlank { me.user.email })
+                form.editPhone.setText(profile.phone)
             }
+        }
 
         form.chkExperience.setOnCheckedChangeListener { _, checked ->
             form.lyExperience.isVisible = checked
@@ -142,62 +147,40 @@ class JobViewActivity : AppCompatActivity() {
                 }
                 val experience = if (form.chkExperience.isChecked) form.txtYears.text.toString()
                 else getString(R.string.no_experience)
-                val application = hashMapOf(
-                    "job_id" to job.id,
-                    "recruiter" to job.str("rec_token"),
-                    "rec_name" to job.str("recruiter"),
-                    "applicant_token" to user.uid,
-                    "applicant_name" to name,
-                    "gender" to if (form.radioButton2.isChecked) "Female" else "Male",
-                    "job_title" to job.str("title"),
-                    "education" to form.editEducation.text.toString().trim().take(Validation.MAX_TEXT_LENGTH),
-                    "skills" to form.editSkills.text.toString().trim().take(Validation.MAX_TEXT_LENGTH),
-                    "email" to email,
-                    "phone" to phone,
-                    "experience" to experience,
-                    "status" to ApplicationStatus.WAITING,
-                    "date" to FieldValue.serverTimestamp()
+                val application = ApplicationForm(
+                    applicantName = name,
+                    gender = if (form.radioButton2.isChecked) "Female" else "Male",
+                    education = form.editEducation.text.toString().trim().take(Validation.MAX_TEXT_LENGTH),
+                    skills = form.editSkills.text.toString().trim().take(Validation.MAX_TEXT_LENGTH),
+                    email = email,
+                    phone = phone,
+                    experience = experience
                 )
                 dialog.dismiss()
-                apply(job.id, user.uid, application)
+                apply(job.id, application)
             }
         }
         dialog.show()
     }
 
-    /**
-     * Saves the application and marks the vacancy in one transaction, so two quick taps
-     * can't send the same application twice. The application id is fixed per job and user
-     * for the same reason.
-     */
-    private fun apply(jobId: String, uid: String, application: Map<String, Any>) {
+    /** The server allows one application per vacancy and person, so a double tap can't send two. */
+    private fun apply(jobId: Long, application: ApplicationForm) {
         binding.btnApplyJob.isEnabled = false
-        val vacancyRef = db.collection(Vacancies.COLLECTION).document(jobId)
-        val applicationRef = db.collection("applications").document("${jobId}_$uid")
-        db.runTransaction { tx ->
-            val current = tx.get(vacancyRef)
-            val applicants = current.str("applicants")
-            if (applicants.contains(uid) || tx.get(applicationRef).exists()) {
-                false
-            } else {
-                tx.set(
-                    vacancyRef,
-                    mapOf("applicants" to "$uid$applicants", "new_applicant" to "true"),
-                    SetOptions.merge()
-                )
-                tx.set(applicationRef, application)
-                true
-            }
-        }.addOnSuccessListener { applied ->
-            binding.btnApplyJob.isEnabled = true
-            Snackbar.make(
-                binding.contextV,
-                if (applied) R.string.applied else R.string.already_applied,
-                Snackbar.LENGTH_LONG
-            ).show()
-        }.addOnFailureListener {
-            binding.btnApplyJob.isEnabled = true
-            Snackbar.make(binding.contextV, R.string.error_generic, Snackbar.LENGTH_LONG).show()
+        lifecycleScope.launch {
+            attempt { api.apply(jobId, application) }
+                .onSuccess {
+                    showApplied(true)
+                    Snackbar.make(binding.contextV, R.string.applied, Snackbar.LENGTH_LONG).show()
+                }
+                .onFailure { error ->
+                    val message = when ((error as? ApiException)?.code) {
+                        ApiException.ALREADY_APPLIED -> getString(R.string.already_applied)
+                        ApiException.DEADLINE_PASSED -> getString(R.string.deadline_passed)
+                        else -> Account.errorMessage(this@JobViewActivity, error)
+                    }
+                    showApplied((error as? ApiException)?.code == ApiException.ALREADY_APPLIED)
+                    Snackbar.make(binding.contextV, message, Snackbar.LENGTH_LONG).show()
+                }
         }
     }
 

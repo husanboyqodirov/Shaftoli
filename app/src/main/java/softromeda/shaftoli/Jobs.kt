@@ -4,94 +4,60 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import androidx.annotation.StringRes
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.Job
+import softromeda.shaftoli.api.JobFilters
 import softromeda.shaftoli.databinding.ViewJobListBinding
 
 /** One vacancy in a list, with the raw values used for sorting and filtering. */
 data class JobItem(
-    val id: String,
+    val id: Long,
     val model: Model,
     val salary: Double?,
-    val created: Timestamp?,
-    val field: String,
-    val education: String,
-    val searchText: String
+    val created: Long,
+    val field: String
 ) {
     companion object {
-        fun from(context: Context, doc: DocumentSnapshot, viewId: String = ""): JobItem =
+        fun from(context: Context, job: Job, viewId: String = ""): JobItem =
             JobItem(
-                id = doc.id,
-                model = doc.toJobModel(context, viewId),
-                salary = Validation.parseSalary(doc.str("salary")),
-                created = doc.getTimestamp("created"),
-                field = doc.str("field"),
-                education = doc.str("education"),
-                searchText = listOf("title", "recruiter", "description", "skills", "category", "address", "state", "country")
-                    .joinToString(" ") { doc.str(it) }
-                    .lowercase()
+                id = job.id,
+                model = job.toModel(context, viewId),
+                salary = job.salary,
+                created = Dates.parse(job.createdAt) ?: 0L,
+                field = job.field
             )
     }
 }
 
 object Vacancies {
-    const val COLLECTION = "vacancies"
+    /** Loads vacancies from the backend, newest first. */
+    suspend fun load(context: Context, filters: JobFilters = JobFilters()): List<JobItem> =
+        context.api.jobs(filters).map { JobItem.from(context, it) }
 
-    /** Loads every vacancy. Lists are small, so sorting and filtering happen on the device. */
-    fun loadAll(context: Context, onResult: (List<JobItem>) -> Unit, onError: (Exception) -> Unit) {
-        Firebase.firestore.collection(COLLECTION).get()
-            .addOnSuccessListener { result -> onResult(result.documents.map { JobItem.from(context, it) }) }
-            .addOnFailureListener(onError)
-    }
-
-    fun open(context: Context, jobId: String) {
+    fun open(context: Context, jobId: Long) {
         context.startActivity(Intent(context, JobViewActivity::class.java).putExtra(JobViewActivity.EXTRA_JOB_ID, jobId))
     }
 }
 
-/**
- * A job hunter's saved vacancies. They are kept, as before, in the profile's "favorites" text
- * field as vacancy ids written one after another, so existing saved lists keep working.
- */
+/** A job seeker's saved vacancies. */
 object Favorites {
-    private const val ID_LENGTH = 20
-
-    fun parse(value: String): List<String> = value.chunked(ID_LENGTH).filter { it.length == ID_LENGTH }
-
-    private fun update(change: (List<String>) -> List<String>, onDone: (Boolean) -> Unit) {
-        val uid = Firebase.auth.currentUser?.uid ?: return onDone(false)
-        val db = Firebase.firestore
-        val ref = db.collection(UserRole.JOB_HUNTER.collection).document(uid)
-        // A transaction stops two quick taps from overwriting each other's changes.
-        db.runTransaction { tx ->
-            val current = parse(tx.get(ref).str("favorites"))
-            tx.update(ref, "favorites", change(current).joinToString(""))
-        }
-            .addOnSuccessListener { onDone(true) }
-            .addOnFailureListener { onDone(false) }
-    }
-
-    fun add(jobId: String, onDone: (Boolean) -> Unit) =
-        update({ ids -> if (jobId in ids) ids else listOf(jobId) + ids }, onDone)
-
-    fun remove(jobId: String, onDone: (Boolean) -> Unit) =
-        update({ ids -> ids - jobId }, onDone)
-
     /** Asks before saving a vacancy, then confirms with a short message on [anchor]. */
-    fun confirmAdd(context: Context, anchor: View, jobId: String) {
+    fun confirmAdd(fragment: Fragment, anchor: View, jobId: Long) {
+        val context = fragment.requireContext()
         MaterialAlertDialogBuilder(context)
             .setMessage(R.string.save_to_favorites_question)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.save) { _, _ ->
-                add(jobId) { ok ->
+                fragment.viewLifecycleOwner.lifecycleScope.launch {
+                    val result = attempt { context.api.addFavorite(jobId) }
                     Snackbar.make(
                         anchor,
-                        if (ok) R.string.saved_to_favorites else R.string.error_generic,
+                        if (result.isSuccess) context.getString(R.string.saved_to_favorites)
+                        else Account.errorMessage(context, result.exceptionOrNull()),
                         Snackbar.LENGTH_SHORT
                     ).show()
                 }
@@ -130,14 +96,16 @@ class JobList(
         ui.txtEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    fun showError() {
+    fun showError(error: Throwable? = null) {
         ui.progress.visibility = View.GONE
         ui.swipeRefresh.isRefreshing = false
+        val message = if (error == null) ui.root.context.getString(R.string.error_loading)
+        else Account.errorMessage(ui.root.context, error)
         if (adapter.itemCount == 0) {
-            ui.txtEmpty.setText(R.string.error_loading)
+            ui.txtEmpty.text = message
             ui.txtEmpty.visibility = View.VISIBLE
         } else {
-            Snackbar.make(ui.root, R.string.error_loading, Snackbar.LENGTH_LONG).show()
+            Snackbar.make(ui.root, message, Snackbar.LENGTH_LONG).show()
         }
     }
 }

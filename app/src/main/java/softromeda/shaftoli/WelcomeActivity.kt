@@ -8,9 +8,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayoutMediator
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import softromeda.shaftoli.databinding.WelcomeSliderBinding
+import softromeda.shaftoli.push.Push
 
 class WelcomeActivity : AppCompatActivity() {
     private lateinit var binding: WelcomeSliderBinding
@@ -20,9 +19,12 @@ class WelcomeActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        val user = Firebase.auth.currentUser
-        if (user != null) {
-            routeSignedInUser(user.uid, user.isEmailVerified)
+        // A signed-in user goes straight to their home screen, together with the
+        // notification they tapped, if any.
+        val role = session.role
+        if (session.isSignedIn && role != null) {
+            startActivity(Push.forwardTarget(intent, Account.homeIntent(this, role)))
+            finish()
             return
         }
         if (!isFirstTimeAppStart()) {
@@ -52,36 +54,6 @@ class WelcomeActivity : AppCompatActivity() {
             if (next < layouts.size) binding.viewPager.currentItem = next else openLogin()
         }
         binding.btnSkip.setOnClickListener { openLogin() }
-    }
-
-    /** Sends a signed-in user to their home screen, checking Firestore when the role isn't cached. */
-    private fun routeSignedInUser(uid: String, verified: Boolean) {
-        if (!verified) {
-            // Accounts must confirm their email before they can use the app.
-            Firebase.auth.signOut()
-            openLogin()
-            return
-        }
-        val cached = UserRole.fromPref(Prefs.of(this).getString(Prefs.USER_TYPE, null))
-        if (cached != null) {
-            startActivity(Account.homeIntent(this, cached))
-            finish()
-            return
-        }
-        Account.resolveRole(
-            uid,
-            onResult = { role, profile ->
-                if (role == null) {
-                    Firebase.auth.signOut()
-                    openLogin()
-                } else {
-                    Account.remember(this, role, profile)
-                    startActivity(Account.homeIntent(this, role))
-                    finish()
-                }
-            },
-            onError = { openLogin() }
-        )
     }
 
     private fun isFirstTimeAppStart(): Boolean =

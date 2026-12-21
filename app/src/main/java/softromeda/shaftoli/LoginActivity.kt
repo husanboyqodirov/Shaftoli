@@ -6,13 +6,14 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.ApiException
 import softromeda.shaftoli.databinding.LoginBinding
+import softromeda.shaftoli.push.Push
 
 class LoginActivity : AppCompatActivity() {
     private lateinit var binding: LoginBinding
@@ -65,67 +66,46 @@ class LoginActivity : AppCompatActivity() {
         }
 
         setLoading(true)
-        Firebase.auth.signInWithEmailAndPassword(email, password)
-            .addOnSuccessListener { result ->
-                val user = result.user
-                if (user == null) {
-                    setLoading(false)
-                    showMessage(getString(R.string.error_generic))
-                } else if (!user.isEmailVerified) {
-                    setLoading(false)
-                    showVerifyEmailDialog(user)
-                } else {
-                    openHome(user)
-                }
-            }
-            .addOnFailureListener { error ->
-                setLoading(false)
-                showMessage(Account.errorMessage(this, error))
-            }
-    }
-
-    private fun openHome(user: FirebaseUser) {
-        Account.resolveRole(
-            user.uid,
-            onResult = { role, profile ->
-                if (role == null || profile == null) {
-                    setLoading(false)
-                    Firebase.auth.signOut()
-                    showMessage(getString(R.string.error_no_profile))
-                } else {
-                    Account.removeLegacyPassword(profile)
-                    Account.remember(this, role, profile)
-                    startActivity(Account.homeIntent(this, role))
+        lifecycleScope.launch {
+            attempt { api.login(email, password) }
+                .onSuccess { result ->
+                    val role = UserRole.fromApi(result.me.user.role)
+                    if (role == null) {
+                        setLoading(false)
+                        showMessage(getString(R.string.error_no_profile))
+                        return@onSuccess
+                    }
+                    session.save(result.token, result.me)
+                    Push.registerWithBackend(this@LoginActivity)
+                    startActivity(Account.homeIntent(this@LoginActivity, role))
                     finish()
                 }
-            },
-            onError = {
-                setLoading(false)
-                Firebase.auth.signOut()
-                showMessage(getString(R.string.error_network))
-            }
-        )
+                .onFailure { error ->
+                    setLoading(false)
+                    if (error is ApiException && error.code == ApiException.EMAIL_NOT_VERIFIED) {
+                        showVerifyEmailDialog(email)
+                    } else {
+                        showMessage(Account.errorMessage(this@LoginActivity, error))
+                    }
+                }
+        }
     }
 
-    /** Unverified accounts can't sign in; offer to send the verification email again. */
-    private fun showVerifyEmailDialog(user: FirebaseUser) {
+    /** Unconfirmed accounts can't sign in; offer to send the confirmation email again. */
+    private fun showVerifyEmailDialog(email: String) {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.verify_email_title)
-            .setMessage(getString(R.string.verify_email_message, user.email.orEmpty()))
-            .setPositiveButton(R.string.ok) { _, _ -> Firebase.auth.signOut() }
+            .setMessage(getString(R.string.verify_email_message, email))
+            .setPositiveButton(R.string.ok, null)
             .setNeutralButton(R.string.resend_email) { _, _ ->
-                user.sendEmailVerification()
-                    .addOnCompleteListener { task ->
-                        Firebase.auth.signOut()
-                        showMessage(
-                            getString(
-                                if (task.isSuccessful) R.string.verification_sent
-                                else R.string.error_too_many_attempts
-                            )
-                        )
-                    }
+                lifecycleScope.launch {
+                    val result = attempt { api.resendVerification(email) }
+                    showMessage(
+                        if (result.isSuccess) getString(R.string.verification_sent)
+                        else Account.errorMessage(this@LoginActivity, result.exceptionOrNull())
+                    )
+                }
             }
-            .setOnCancelListener { Firebase.auth.signOut() }
             .show()
     }
 
@@ -148,13 +128,16 @@ class LoginActivity : AppCompatActivity() {
                     emailField.error = getString(R.string.error_email_invalid)
                     return@setOnClickListener
                 }
-                // The same message is shown whether or not the address has an account,
-                // so the form can't be used to find out who is registered.
-                Firebase.auth.sendPasswordResetEmail(email)
-                    .addOnCompleteListener {
-                        dialog.dismiss()
-                        showMessage(getString(R.string.reset_password_sent))
-                    }
+                lifecycleScope.launch {
+                    // The server answers the same whether or not the address has an account,
+                    // so the form can't be used to find out who is registered.
+                    val result = attempt { api.requestPasswordReset(email) }
+                    dialog.dismiss()
+                    showMessage(
+                        if (result.isSuccess) getString(R.string.reset_password_sent)
+                        else Account.errorMessage(this@LoginActivity, result.exceptionOrNull())
+                    )
+                }
             }
         }
         dialog.show()

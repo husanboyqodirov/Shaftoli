@@ -1,31 +1,33 @@
 package softromeda.shaftoli
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.HunterProfile
+import softromeda.shaftoli.api.Me
 import softromeda.shaftoli.databinding.FragmentHunterProfileBinding
 import softromeda.shaftoli.databinding.HunterProfileEditBinding
 
 class HunterProfileFrag : Fragment() {
     private var _binding: FragmentHunterProfileBinding? = null
     private val binding get() = _binding!!
-    private var profile: DocumentSnapshot? = null
+    private var me: Me? = null
 
-    private val profileRef
-        get() = Firebase.auth.currentUser?.uid?.let {
-            Firebase.firestore.collection(UserRole.JOB_HUNTER.collection).document(it)
-        }
+    private val pickResume = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) uploadResume(uri)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -37,47 +39,119 @@ class HunterProfileFrag : Fragment() {
         binding.btnAboutHunter.setOnClickListener {
             startActivity(Intent(requireContext(), AboutActivity::class.java))
         }
-        binding.btnProfileEdit.setOnClickListener { profile?.let { showEditDialog(it) } }
+        binding.btnProfileEdit.setOnClickListener { me?.hunter?.let { showEditDialog(it) } }
+        binding.btnResumeUpload.setOnClickListener { pickResume.launch(arrayOf("application/pdf")) }
+        binding.btnResumeOpen.setOnClickListener { openResume() }
+        binding.btnResumeRemove.setOnClickListener { confirmRemoveResume() }
 
         loadProfile()
         return binding.root
     }
 
     private fun loadProfile() {
-        profileRef?.get()?.addOnSuccessListener { doc ->
-            val b = _binding ?: return@addOnSuccessListener
-            profile = doc
-            b.txtProName.text = doc.str("name")
-            b.txtProGender.text = doc.str("gender")
-            b.profileImage.setImageResource(
-                if (doc.str("gender") == "Female") R.drawable.profile_female else R.drawable.profile_male
-            )
-            b.txtProAddress.text = doc.str("address")
-            b.txtProEducation.text = doc.str("education")
-            b.txtProSkills.text = doc.str("skills")
-            b.txtProField.text = doc.str("field")
-            b.txtProEmail.text = doc.str("email")
-            b.txtProPhone.text = doc.str("phone")
-            b.txtProWorkHistory.text = doc.str("work_history")
-            b.txtProSelfIntro.text = doc.str("self_intro")
-        }?.addOnFailureListener {
-            _binding?.let { Snackbar.make(it.root, R.string.error_loading, Snackbar.LENGTH_LONG).show() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = attempt { requireContext().api.me() }
+            val b = _binding ?: return@launch
+            result
+                .onSuccess { show(it) }
+                .onFailure { Snackbar.make(b.root, Account.errorMessage(requireContext(), it), Snackbar.LENGTH_LONG).show() }
         }
     }
 
-    private fun showEditDialog(doc: DocumentSnapshot) {
+    private fun show(me: Me) {
+        val b = _binding ?: return
+        this.me = me
+        requireContext().session.update(me)
+        val profile = me.hunter ?: return
+        b.txtProName.text = profile.name
+        b.txtProGender.text = profile.gender
+        b.profileImage.setImageResource(
+            if (profile.gender == "Female") R.drawable.profile_female else R.drawable.profile_male
+        )
+        b.txtProAddress.text = profile.address
+        b.txtProEducation.text = profile.education
+        b.txtProSkills.text = profile.skills
+        b.txtProField.text = profile.field
+        b.txtProEmail.text = profile.email
+        b.txtProPhone.text = profile.phone
+        b.txtProWorkHistory.text = profile.workHistory
+        b.txtProSelfIntro.text = profile.selfIntro
+
+        val resume = profile.resume
+        b.txtResumeName.text = if (resume == null) getString(R.string.no_resume)
+        else getString(R.string.resume_file, resume.fileName, Formatter.formatShortFileSize(requireContext(), resume.size))
+        b.btnResumeUpload.setText(if (resume == null) R.string.upload_resume else R.string.replace_resume)
+        b.btnResumeOpen.isVisible = resume != null
+        b.btnResumeRemove.isVisible = resume != null
+    }
+
+    private fun setResumeBusy(busy: Boolean) {
+        val b = _binding ?: return
+        b.btnResumeUpload.isEnabled = !busy
+        b.btnResumeOpen.isEnabled = !busy
+        b.btnResumeRemove.isEnabled = !busy
+    }
+
+    private fun uploadResume(uri: Uri) {
+        setResumeBusy(true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val result = attempt { ResumeFiles.upload(context, uri) }
+            setResumeBusy(false)
+            val b = _binding ?: return@launch
+            result
+                .onSuccess {
+                    Snackbar.make(b.root, R.string.resume_uploaded, Snackbar.LENGTH_SHORT).show()
+                    loadProfile()
+                }
+                .onFailure { Snackbar.make(b.root, ResumeFiles.errorMessage(context, it), Snackbar.LENGTH_LONG).show() }
+        }
+    }
+
+    private fun openResume() {
+        val me = me ?: return
+        val resume = me.hunter?.resume ?: return
+        setResumeBusy(true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val result = attempt { ResumeFiles.open(context, me.user.id, resume.fileName) }
+            setResumeBusy(false)
+            result.onFailure { error ->
+                _binding?.let { Snackbar.make(it.root, ResumeFiles.errorMessage(context, error), Snackbar.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun confirmRemoveResume() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(R.string.remove_resume_question)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.remove) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val context = requireContext()
+                    val result = attempt { context.api.deleteResume() }
+                    val b = _binding ?: return@launch
+                    result
+                        .onSuccess { loadProfile() }
+                        .onFailure { Snackbar.make(b.root, Account.errorMessage(context, it), Snackbar.LENGTH_LONG).show() }
+                }
+            }
+            .show()
+    }
+
+    private fun showEditDialog(profile: HunterProfile) {
         val form = HunterProfileEditBinding.inflate(layoutInflater)
-        form.txtEditName.setText(doc.str("name"))
-        if (doc.str("gender") == "Female") form.btnFemale.isChecked = true else form.btnMale.isChecked = true
-        form.txtEditAddress.setText(doc.str("address"))
-        form.txtEditField.setText(doc.str("field"), false)
+        form.txtEditName.setText(profile.name)
+        if (profile.gender == "Female") form.btnFemale.isChecked = true else form.btnMale.isChecked = true
+        form.txtEditAddress.setText(profile.address)
+        form.txtEditField.setText(profile.field, false)
         form.txtEditField.setSimpleItems(requireContext().readRawLines(R.raw.job_categories).toTypedArray())
-        form.txtEditEducation.setText(doc.str("education"))
-        form.txtEditSkills.setText(doc.str("skills"))
-        form.txtEditEmail.setText(doc.str("email"))
-        form.txtEditPhone.setText(doc.str("phone"))
-        form.txtEditWorkHisotry.setText(doc.str("work_history"))
-        form.txtEditSelfIntro.setText(doc.str("self_intro"))
+        form.txtEditEducation.setText(profile.education)
+        form.txtEditSkills.setText(profile.skills)
+        form.txtEditEmail.setText(profile.email)
+        form.txtEditPhone.setText(profile.phone)
+        form.txtEditWorkHisotry.setText(profile.workHistory)
+        form.txtEditSelfIntro.setText(profile.selfIntro)
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.edit_profile)
@@ -100,12 +174,11 @@ class HunterProfileFrag : Fragment() {
                 if (form.tilEditName.error != null || form.tilEditEmail.error != null || form.tilEditPhone.error != null) {
                     return@setOnClickListener
                 }
-                val field = form.txtEditField.value()
                 val update = mapOf(
                     "name" to name,
                     "gender" to if (form.btnFemale.isChecked) "Female" else "Male",
                     "address" to form.txtEditAddress.value().take(Validation.MAX_TEXT_LENGTH),
-                    "field" to field,
+                    "field" to form.txtEditField.value(),
                     "education" to form.txtEditEducation.value().take(Validation.MAX_TEXT_LENGTH),
                     "skills" to form.txtEditSkills.value().take(Validation.MAX_TEXT_LENGTH),
                     "email" to email,
@@ -114,18 +187,24 @@ class HunterProfileFrag : Fragment() {
                     "self_intro" to form.txtEditSelfIntro.value().take(Validation.MAX_TEXT_LENGTH)
                 )
                 dialog.dismiss()
-                profileRef?.set(update, SetOptions.merge())
-                    ?.addOnSuccessListener {
-                        Prefs.of(requireContext()).edit().putString(Prefs.MY_FIELD, field).apply()
-                        _binding?.let { Snackbar.make(it.root, R.string.profile_updated, Snackbar.LENGTH_SHORT).show() }
-                        loadProfile()
-                    }
-                    ?.addOnFailureListener {
-                        _binding?.let { Snackbar.make(it.root, R.string.error_generic, Snackbar.LENGTH_LONG).show() }
-                    }
+                save(update)
             }
         }
         dialog.show()
+    }
+
+    private fun save(update: Map<String, String>) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val result = attempt { context.api.updateProfile(update) }
+            val b = _binding ?: return@launch
+            result
+                .onSuccess {
+                    show(it)
+                    Snackbar.make(b.root, R.string.profile_updated, Snackbar.LENGTH_SHORT).show()
+                }
+                .onFailure { Snackbar.make(b.root, Account.errorMessage(context, it), Snackbar.LENGTH_LONG).show() }
+        }
     }
 
     private fun confirmLogOut() {

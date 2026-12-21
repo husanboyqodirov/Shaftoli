@@ -6,14 +6,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
 import softromeda.shaftoli.databinding.FragmentHunterNotificationsBinding
 
-/** The job hunter's own applications and where each one stands. */
+/** The job hunter's own applications, where each one stands, and unread messages. */
 class HunterNotificationsFrag : Fragment() {
     private var _binding: FragmentHunterNotificationsBinding? = null
     private val binding get() = _binding!!
@@ -23,41 +21,35 @@ class HunterNotificationsFrag : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentHunterNotificationsBinding.inflate(inflater, container, false)
-        load()
         return binding.root
     }
 
+    // Reload when coming back from an application, so read messages and new steps show at once.
+    override fun onResume() {
+        super.onResume()
+        load()
+    }
+
     private fun load() {
-        val uid = Firebase.auth.currentUser?.uid ?: return
         binding.progress.isVisible = true
         binding.emptyLayout.isVisible = false
-        // Only this user's applications are requested, so other people's never reach the phone.
-        Firebase.firestore.collection("applications")
-            .whereEqualTo("applicant_token", uid)
-            .get()
-            .addOnSuccessListener { result ->
-                val b = _binding ?: return@addOnSuccessListener
-                val items = result.documents
-                    .sortedByDescending { (it.get("date") as? Timestamp)?.seconds ?: 0L }
-                    .map { doc ->
-                        HunterApplicationsModel(
-                            title = doc.str("job_title"),
-                            recName = doc.str("rec_name"),
-                            date = (doc.get("date") as? Timestamp).toDisplayDate(),
-                            status = doc.str("status")
-                        )
-                    }
-                b.progress.isVisible = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            // The server returns only this user's applications.
+            val result = attempt { requireContext().api.applications() }
+            val b = _binding ?: return@launch
+            b.progress.isVisible = false
+            result.onSuccess { items ->
                 b.recListView.adapter = HunterApplicationsAdapter(requireContext(), items)
+                b.recListView.setOnItemClickListener { _, _, position, _ ->
+                    startActivity(ApplicationStatusActivity.intent(requireContext(), items[position].id))
+                }
                 b.emptyLayout.isVisible = items.isEmpty()
-            }
-            .addOnFailureListener {
-                val b = _binding ?: return@addOnFailureListener
-                b.progress.isVisible = false
-                Snackbar.make(b.root, R.string.error_loading, Snackbar.LENGTH_LONG)
+            }.onFailure { error ->
+                Snackbar.make(b.root, Account.errorMessage(requireContext(), error), Snackbar.LENGTH_LONG)
                     .setAction(R.string.retry) { load() }
                     .show()
             }
+        }
     }
 
     override fun onDestroyView() {

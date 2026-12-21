@@ -5,12 +5,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.core.content.ContextCompat
+import softromeda.shaftoli.api.Application
 import softromeda.shaftoli.databinding.RecNotifyRowBinding
 
+/** Applications sent to a recruiter: vacancy, applicant, date, status and unread messages. */
 class RecNotifyAdapter(
     context: Context,
-    items: List<RecNotifyModel>
-) : ArrayAdapter<RecNotifyModel>(context, R.layout.rec_notify_row, items) {
+    items: List<Application>
+) : ArrayAdapter<Application>(context, R.layout.rec_notify_row, items) {
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val row = convertView?.let { RecNotifyRowBinding.bind(it) }
@@ -18,11 +21,14 @@ class RecNotifyAdapter(
         val item = getItem(position) ?: return row.root
 
         row.imgProfile.setImageResource(
-            if (item.applicantGender == "Male") R.drawable.profile_male else R.drawable.profile_female
+            if (item.gender == "Male") R.drawable.profile_male else R.drawable.profile_female
         )
-        row.txtRecNotTitle.text = item.title
+        row.txtRecNotTitle.text = item.jobTitle
         row.txtRecNotApplicant.text = item.applicantName
-        row.txtRecNotDate.text = item.date
+        row.txtRecNotDate.text = Dates.date(item.createdAt)
+        row.txtRecNotStatus.setText(StatusUi.label(item.status))
+        row.txtRecNotStatus.setTextColor(ContextCompat.getColor(context, StatusUi.color(item.status)))
+        row.txtUnread.showCount(item.unreadCount)
         return row.root
     }
 }

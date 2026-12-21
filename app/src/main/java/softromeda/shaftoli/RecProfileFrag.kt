@@ -9,25 +9,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.RecruiterProfile
 import softromeda.shaftoli.databinding.FragmentRecProfileBinding
 import softromeda.shaftoli.databinding.RecProfileEditBinding
 
 class RecProfileFrag : Fragment() {
     private var _binding: FragmentRecProfileBinding? = null
     private val binding get() = _binding!!
-    private var profile: DocumentSnapshot? = null
-
-    private val profileRef
-        get() = Firebase.auth.currentUser?.uid?.let {
-            Firebase.firestore.collection(UserRole.RECRUITER.collection).document(it)
-        }
+    private var profile: RecruiterProfile? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -48,20 +41,27 @@ class RecProfileFrag : Fragment() {
     }
 
     private fun loadProfile() {
-        profileRef?.get()?.addOnSuccessListener { doc ->
-            val b = _binding ?: return@addOnSuccessListener
-            profile = doc
-            b.txtProName.text = doc.str("name")
-            b.txtProAddress.text = doc.str("address")
-            b.txtProField.text = doc.str("field")
-            b.txtProEmail.text = doc.str("email")
-            b.txtProPhone.text = doc.str("phone")
-            b.txtProWebsite.text = doc.str("website")
-            b.txtProEmployees.text = doc.str("employees")
-            b.txtProSelfIntro.text = doc.str("self_intro")
-        }?.addOnFailureListener {
-            _binding?.let { Snackbar.make(it.root, R.string.error_loading, Snackbar.LENGTH_LONG).show() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val result = attempt { context.api.me() }
+            if (_binding == null) return@launch
+            result
+                .onSuccess { me -> me.recruiter?.let { show(it) } }
+                .onFailure { Snackbar.make(binding.root, Account.errorMessage(context, it), Snackbar.LENGTH_LONG).show() }
         }
+    }
+
+    private fun show(doc: RecruiterProfile) {
+        val b = _binding ?: return
+        profile = doc
+        b.txtProName.text = doc.name
+        b.txtProAddress.text = doc.address
+        b.txtProField.text = doc.field
+        b.txtProEmail.text = doc.email
+        b.txtProPhone.text = doc.phone
+        b.txtProWebsite.text = doc.website
+        b.txtProEmployees.text = doc.employees
+        b.txtProSelfIntro.text = doc.selfIntro
     }
 
     /** Opens the company site in a browser, only for an http or https address. */
@@ -72,17 +72,17 @@ class RecProfileFrag : Fragment() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
     }
 
-    private fun showEditDialog(doc: DocumentSnapshot) {
+    private fun showEditDialog(doc: RecruiterProfile) {
         val form = RecProfileEditBinding.inflate(layoutInflater)
-        form.txtEditName.setText(doc.str("name"))
-        form.txtEditAddress.setText(doc.str("address"))
-        form.txtEditField.setText(doc.str("field"), false)
+        form.txtEditName.setText(doc.name)
+        form.txtEditAddress.setText(doc.address)
+        form.txtEditField.setText(doc.field, false)
         form.txtEditField.setSimpleItems(requireContext().readRawLines(R.raw.job_categories).toTypedArray())
-        form.txtEditEmail.setText(doc.str("email"))
-        form.txtEditPhone.setText(doc.str("phone"))
-        form.txtEditWebsite.setText(doc.str("website"))
-        form.txtEditEmployees.setText(doc.str("employees"))
-        form.txtEditSelfIntro.setText(doc.str("self_intro"))
+        form.txtEditEmail.setText(doc.email)
+        form.txtEditPhone.setText(doc.phone)
+        form.txtEditWebsite.setText(doc.website)
+        form.txtEditEmployees.setText(doc.employees)
+        form.txtEditSelfIntro.setText(doc.selfIntro)
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.edit_profile)
@@ -115,18 +115,21 @@ class RecProfileFrag : Fragment() {
                     "email" to email,
                     "phone" to phone,
                     "website" to website,
-                    "employees" to form.txtEditEmployees.value().take(9),
+                    "employees" to form.txtEditEmployees.value().filter { it.isDigit() }.take(9),
                     "self_intro" to form.txtEditSelfIntro.value().take(Validation.MAX_TEXT_LENGTH)
                 )
                 dialog.dismiss()
-                profileRef?.set(update, SetOptions.merge())
-                    ?.addOnSuccessListener {
-                        _binding?.let { Snackbar.make(it.root, R.string.profile_updated, Snackbar.LENGTH_SHORT).show() }
-                        loadProfile()
-                    }
-                    ?.addOnFailureListener {
-                        _binding?.let { Snackbar.make(it.root, R.string.error_generic, Snackbar.LENGTH_LONG).show() }
-                    }
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val context = requireContext()
+                    val result = attempt { context.api.updateProfile(update) }
+                    val b = _binding ?: return@launch
+                    result
+                        .onSuccess { me ->
+                            me.recruiter?.let { show(it) }
+                            Snackbar.make(b.root, R.string.profile_updated, Snackbar.LENGTH_SHORT).show()
+                        }
+                        .onFailure { Snackbar.make(b.root, Account.errorMessage(context, it), Snackbar.LENGTH_LONG).show() }
+                }
             }
         }
         dialog.show()

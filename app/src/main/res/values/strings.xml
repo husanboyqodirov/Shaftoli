@@ -124,8 +124,6 @@
     <string name="email_body">Hello,\n\nI am writing about the vacancy you posted on Shaftoli.</string>
     <string name="choose_email_app">Choose an email app</string>
     <string name="no_email_app">No email app is installed.</string>
-    <string name="status_you_accepted">You have accepted this applicant.</string>
-    <string name="status_you_rejected">You have rejected this applicant.</string>
     <string name="label_applicant">Applicant:</string>
     <string name="label_applied_at">Applied:</string>
     <string name="label_status">Status:</string>
@@ -159,9 +157,6 @@
     <string name="label_phone">Phone:</string>
     <string name="label_work_history">Work history:</string>
     <string name="label_self_introduction">Self introduction:</string>
-    <string name="modify">Modify</string>
-    <string name="reject">Reject</string>
-    <string name="accept">Accept</string>
     <string name="name">Name</string>
     <string name="education">Education</string>
     <string name="skills">Skills</string>
@@ -223,4 +218,81 @@
         <item>Tajikistan</item>
         <item>Afghanistan</item>
     </string-array>
+
+    <!-- Backend (REST API) -->
+    <string name="registered_message_no_verification">Your account is created. You can log in now.</string>
+    <string name="error_not_found">This was removed or is no longer available.</string>
+    <string name="deadline_passed">The deadline for this vacancy has passed.</string>
+    <string name="already_applied_button">Already applied</string>
+
+    <!-- Application status steps -->
+    <string name="status_applied">Applied</string>
+    <string name="status_reviewed">Reviewed</string>
+    <string name="status_interview">Interview</string>
+    <string name="status_offer">Offer</string>
+    <string name="status_rejected">Not selected</string>
+    <string name="status_rejected_on">Not selected (%1$s)</string>
+    <string name="update_status">Next step</string>
+    <string name="status_updated">Status updated. The applicant gets a notification.</string>
+    <string name="confirm_status_change">Move %2$s\'s application to \"%1$s\"? They will get a notification.</string>
+    <string name="applied_for">Applied for %1$s on %2$s</string>
+    <string name="applied_on">Applied on %1$s</string>
+    <string name="view_vacancy">View vacancy</string>
+    <string name="next_step_applied">Your application was sent. The recruiter will review it soon.</string>
+    <string name="next_step_reviewed">The recruiter has reviewed your application.</string>
+    <string name="next_step_interview">You are invited to an interview. Message the recruiter to agree on a time.</string>
+    <string name="next_step_offer">Congratulations, you got an offer! Message the recruiter about the next steps.</string>
+    <string name="next_step_rejected">The recruiter decided not to continue with this application. Keep going, there are more vacancies!</string>
+
+    <!-- Chat -->
+    <string name="message_applicant">Message</string>
+    <string name="message_applicant_unread">Message (%1$d new)</string>
+    <string name="message_recruiter">Message the recruiter</string>
+    <string name="message_recruiter_unread">Message the recruiter (%1$d new)</string>
+    <string name="write_message">Write a message</string>
+    <string name="empty_chat">No messages yet. Say hello!</string>
+    <plurals name="unread_messages">
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
+    </plurals>
+
+    <!-- Resume -->
+    <string name="label_resume">Resume</string>
+    <string name="no_resume">No resume yet. Upload a PDF so recruiters can read it.</string>
+    <string name="resume_file">%1$s (%2$s)</string>
+    <string name="upload_resume">Upload PDF</string>
+    <string name="replace_resume">Replace</string>
+    <string name="open">Open</string>
+    <string name="open_resume">Open resume</string>
+    <string name="resume_uploaded">Resume uploaded</string>
+    <string name="remove_resume_question">Remove your resume? Recruiters will no longer see it.</string>
+    <string name="resume_not_pdf">Only PDF files can be uploaded.</string>
+    <string name="resume_too_large">The file is too large. The limit is 5 MB.</string>
+    <string name="no_pdf_viewer">No app on this phone can open PDF files.</string>
+
+    <!-- Saved searches and job alerts -->
+    <string name="city_or_region">City or region</string>
+    <string name="save_search">Save search</string>
+    <string name="save_search_message">We\'ll let you know when a new vacancy matches this search.</string>
+    <string name="save_search_empty">Fill in at least one filter to save a search.</string>
+    <string name="saved_search_name">Name (optional)</string>
+    <string name="search_saved">Saved \"%1$s\". Job alerts are on.</string>
+    <string name="saved_searches">Saved searches</string>
+    <string name="saved_searches_hint">Turn on alerts to get a notification for each new matching vacancy. Tap a search to run it.</string>
+    <string name="empty_saved_searches">No saved searches yet. Fill in the search filters and tap Save search.</string>
+    <string name="job_alerts">Job alerts</string>
+    <string name="alerts_on">Job alerts on</string>
+    <string name="alerts_off">Job alerts off</string>
+    <string name="delete_saved_search">Delete saved search</string>
+    <string name="delete_saved_search_question">Delete \"%1$s\"?</string>
+    <string name="salary_from">from $%1$s</string>
+    <string name="salary_up_to">up to $%1$s</string>
+
+    <!-- Notification channels. The ids must never change. -->
+    <string name="channel_applications_id" translatable="false">applications</string>
+    <string name="channel_messages_id" translatable="false">messages</string>
+    <string name="channel_job_alerts_id" translatable="false">job_alerts</string>
+    <string name="channel_applications">Applications</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_job_alerts">Job alerts</string>
 </resources>

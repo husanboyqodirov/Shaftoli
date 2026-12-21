@@ -5,9 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.firestore
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.JobFilters
 import softromeda.shaftoli.databinding.FragmentRecJobPostBinding
 
 /** Vacancies posted by the signed-in recruiter. */
@@ -31,20 +31,15 @@ class RecJobPostFrag : Fragment() {
     }
 
     private fun load() {
-        val uid = Firebase.auth.currentUser?.uid ?: return
         list.showLoading()
-        // Ask only for this recruiter's own vacancies instead of downloading everyone's.
-        Firebase.firestore.collection(Vacancies.COLLECTION)
-            .whereEqualTo("rec_token", uid)
-            .get()
-            .addOnSuccessListener { result ->
-                val b = _binding ?: return@addOnSuccessListener
-                val items = result.documents
-                    .map { JobItem.from(b.root.context, it) }
-                    .sortedByDescending { it.created?.seconds ?: 0L }
-                list.show(items, R.string.empty_posted)
-            }
-            .addOnFailureListener { if (_binding != null) list.showError() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Only this recruiter's own vacancies, newest first.
+            val result = attempt { Vacancies.load(requireContext(), JobFilters(mine = true)) }
+            if (_binding == null) return@launch
+            result
+                .onSuccess { list.show(it, R.string.empty_posted) }
+                .onFailure { list.showError(it) }
+        }
     }
 
     override fun onDestroyView() {

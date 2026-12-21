@@ -69,4 +69,15 @@
         <item name="cornerSize">50%</item>
     </style>
 
+
+    <!-- One step in an application's progress (view_status_steps.xml). -->
+    <style name="StatusStep">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:drawableTop">@drawable/status_dot</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
+    </style>
 </resources>

@@ -5,13 +5,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import com.google.android.gms.tasks.Tasks
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
 import softromeda.shaftoli.databinding.FragmentHunterFavsBinding
 
 /** Vacancies the job hunter saved. Long-press removes one. */
@@ -36,24 +33,15 @@ class HunterFavoritesFrag : Fragment() {
     }
 
     private fun load() {
-        val uid = Firebase.auth.currentUser?.uid ?: return
-        val db = Firebase.firestore
         list.showLoading()
-        db.collection(UserRole.JOB_HUNTER.collection).document(uid).get()
-            .continueWithTask { task ->
-                val ids = Favorites.parse(task.result.str("favorites"))
-                Tasks.whenAllSuccess<DocumentSnapshot>(
-                    ids.map { db.collection(Vacancies.COLLECTION).document(it).get() }
-                )
-            }
-            .addOnSuccessListener { docs ->
-                val b = _binding ?: return@addOnSuccessListener
-                val context = b.root.context
-                // Vacancies deleted since they were saved are skipped.
-                val items = docs.filter { it.exists() }.map { JobItem.from(context, it, viewId = "favs") }
-                list.show(items, R.string.empty_favorites)
-            }
-            .addOnFailureListener { if (_binding != null) list.showError() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val result = attempt { context.api.favorites().map { JobItem.from(context, it, viewId = "favs") } }
+            if (_binding == null) return@launch
+            result
+                .onSuccess { list.show(it, R.string.empty_favorites) }
+                .onFailure { list.showError(it) }
+        }
     }
 
     private fun confirmRemove(item: JobItem) {
@@ -61,14 +49,17 @@ class HunterFavoritesFrag : Fragment() {
             .setMessage(R.string.remove_from_favorites_question)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.remove) { _, _ ->
-                Favorites.remove(item.id) { ok ->
-                    val b = _binding ?: return@remove
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val context = requireContext()
+                    val result = attempt { context.api.removeFavorite(item.id) }
+                    val b = _binding ?: return@launch
                     Snackbar.make(
                         b.root,
-                        if (ok) R.string.removed_from_favorites else R.string.error_generic,
+                        if (result.isSuccess) context.getString(R.string.removed_from_favorites)
+                        else Account.errorMessage(context, result.exceptionOrNull()),
                         Snackbar.LENGTH_SHORT
                     ).show()
-                    if (ok) load()
+                    if (result.isSuccess) load()
                 }
             }
             .show()

@@ -18,6 +18,8 @@
     <color name="status_accepted">#1B873F</color>
     <color name="status_rejected">#C62828</color>
     <color name="status_waiting">#6B6F76</color>
+    <color name="status_progress">#1E6FD9</color>
+    <color name="status_future">#C4C7CE</color>
 
     <!-- The four letters of the logo on the About screen -->
     <color name="logo_1">#FF9999</color>

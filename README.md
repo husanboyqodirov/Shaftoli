@@ -33,19 +33,31 @@
 
 </html> 
 
-<h2>Building the app (2026 update)</h2>
+<h2>Backend (PHP and MySQL)</h2>
 
-<p>The project now builds with Android Gradle Plugin 9.5, Gradle 9.9, Kotlin 2.5 and JDK 17. Open it in a current Android Studio.
-<code>app/google-services.json</code> is not in the repository: download it from the Firebase console (Project settings, Your apps) and put it in the <code>app</code> folder before building.</p>
+<p>Since version 3.0 the app no longer uses Firebase Authentication or Cloud Firestore. Accounts and all data live in the Shaftoli backend in <a href="backend/README.md"><code>backend/</code></a>: a PHP REST API with a MySQL database. The README there explains how to set it up, run its tests, and every endpoint.</p>
 
-<p>최신 Android Studio에서 프로젝트를 여세요 (Android Gradle Plugin 9.5, Gradle 9.9, Kotlin 2.5, JDK 17). 빌드하기 전에 Firebase 콘솔에서 <code>google-services.json</code> 파일을 받아 <code>app</code> 폴더에 넣으세요.</p>
+<p>버전 3.0부터 앱은 Firebase 인증과 Firestore를 사용하지 않습니다. 계정과 데이터는 <code>backend/</code> 폴더의 PHP REST API와 MySQL 데이터베이스에 저장됩니다. 설정 방법은 <code>backend/README.md</code>를 참고하세요.</p>
 
-<h2>Firestore security rules</h2>
+<h2>New in 3.0</h2>
 
-<p>The file <code>firestore.rules</code> makes sure each person can only read and change their own data: applications are visible only to the applicant and the recruiter, and only the recruiter who posted a vacancy can edit it. Deploy it with:</p>
+<ul>
+<li><b>Push notifications</b> for new applicants, status changes, new messages and job alerts</li>
+<li><b>Chat</b> between an applicant and the recruiter on each application</li>
+<li><b>Resume upload</b>: job seekers attach a PDF to their profile, and recruiters open it from the application</li>
+<li><b>Application status steps</b>: Applied, Reviewed, Interview, Offer (or Not selected)</li>
+<li><b>Job alerts</b>: save a search, such as a category and a city, and get a notification for each new matching vacancy</li>
+</ul>
 
-<pre>firebase deploy --only firestore:rules</pre>
+<h2>Building the app</h2>
 
-<p>Older versions of the app saved each user's password in their Firestore profile. The app no longer does this and deletes that field the next time each user logs in. To clean up every profile at once, delete the <code>password</code> field from the documents in <code>job_hunters</code> and <code>recruiters</code> in the Firebase console.</p>
+<p>The project builds with Android Gradle Plugin 9.5, Gradle 9.9, Kotlin 2.5 and JDK 17. Open it in a current Android Studio.</p>
 
-<p><code>firestore.rules</code> 파일은 각 사용자가 자기 데이터만 읽고 수정할 수 있도록 합니다. 위 명령으로 배포하세요. 이전 버전은 사용자 비밀번호를 Firestore 프로필에 저장했습니다. 새 버전은 더 이상 저장하지 않으며, 사용자가 다음에 로그인할 때 해당 필드를 삭제합니다.</p>
+<ul>
+<li><b>Backend address:</b> the app talks to <code>http://10.0.2.2:8080/api/v1/</code> by default, which is a backend running on your computer as seen from the emulator. For a real server add <code>shaftoli.apiUrl=https://your-server/api/v1/</code> to <code>local.properties</code> or <code>gradle.properties</code>.</li>
+<li><b>Push notifications:</b> these still go through Firebase Cloud Messaging, the only part of Firebase the app uses. <code>app/google-services.json</code> is not in the repository: download it from the Firebase console (Project settings, Your apps) and put it in the <code>app</code> folder before building. The backend needs that project's service account key too (see <code>backend/README.md</code>).</li>
+</ul>
+
+<p>최신 Android Studio에서 프로젝트를 여세요. 서버 주소는 <code>local.properties</code>의 <code>shaftoli.apiUrl</code>로 바꿀 수 있습니다. 푸시 알림은 Firebase Cloud Messaging을 사용하므로 빌드 전에 Firebase 콘솔에서 <code>google-services.json</code>을 받아 <code>app</code> 폴더에 넣으세요.</p>
+
+<p>Accounts and data from the Firebase version are not carried over to the new database.</p>

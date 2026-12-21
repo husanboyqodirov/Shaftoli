@@ -293,78 +293,61 @@
                 android:text=""
                 android:textSize="17sp" />
 
+            <TextView
+                android:id="@+id/txtAppliedFor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="10dp"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                tools:text="Applied for Android Developer" />
+
+            <include
+                android:id="@+id/statusSteps"
+                layout="@layout/view_status_steps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResume"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/open_resume"
+                android:visibility="gone"
+                app:icon="@drawable/ic_description"
+                tools:visibility="visible" />
+
             <LinearLayout
-                android:id="@+id/lyConfirmResult"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:layout_marginBottom="20dp"
-                android:orientation="vertical"
-                android:visibility="gone">
+                android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/txtStatus"
-                    android:layout_width="match_parent"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChat"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    tools:text="Accepted!"
-                    android:textAlignment="center"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnModify"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#ccccff"
-                    app:iconTint="@color/white"
-                    android:text="@string/modify"
-                    android:textAllCaps="false"
-                    android:textColor="#333333"
-                    android:textSize="18sp"
-                    app:cornerRadius="20dp" />
-            </LinearLayout>
+                    android:text="@string/message_applicant"
+                    app:icon="@drawable/ic_chat" />
 
-            <LinearLayout
-                android:id="@+id/lyConfirm"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="20dp"
-                android:orientation="horizontal"
-                android:visibility="visible">
-
-                <Button
-                    android:id="@+id/btnReject"
-                    android:layout_width="match_parent"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChangeStatus"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="20dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#ff5050"
-                    app:icon="@drawable/ic_clear"
-                    app:iconTint="@color/white"
-                    android:text="@string/reject"
-                    android:textAllCaps="false"
-                    android:textColor="@color/white"
-                    android:textSize="18sp"
-                    app:cornerRadius="20dp" />
-
-                <Button
-                    android:id="@+id/btnAccept"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="20dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#6699ff"
-                    app:icon="@drawable/ic_done"
-                    app:iconTint="@color/white"
-                    android:text="@string/accept"
-                    android:textAllCaps="false"
-                    android:textColor="@color/white"
-                    android:textSize="18sp"
-                    app:cornerRadius="20dp" />
+                    android:text="@string/update_status"
+                    app:icon="@drawable/ic_done" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

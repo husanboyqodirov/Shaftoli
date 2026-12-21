@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -13,12 +14,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.NewJob
 import softromeda.shaftoli.databinding.FragmentRecVacancyBinding
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 
@@ -94,11 +93,12 @@ class RecVacancyFrag : Fragment() {
             )
             .build()
         picker.addOnPositiveButtonClickListener { millis ->
-            // The picker returns midnight UTC for the chosen day, so format it in UTC too.
-            val format = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.US)
+            // The picker returns midnight UTC for the chosen day, so read the day in UTC too.
+            // The server takes the day as 2026-12-31; the button shows it the local way.
+            val format = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
             format.timeZone = TimeZone.getTimeZone("UTC")
             deadline = format.format(millis)
-            binding.btnDeadline.text = deadline
+            binding.btnDeadline.text = Dates.day(deadline)
         }
         picker.show(childFragmentManager, "deadline")
     }
@@ -138,43 +138,44 @@ class RecVacancyFrag : Fragment() {
     }
 
     private fun post() {
-        val uid = Firebase.auth.currentUser?.uid ?: return
         val vacancy = with(binding) {
-            mapOf(
-                "title" to txtVacancyName.value().take(Validation.MAX_NAME_LENGTH),
-                "recruiter" to txtRecruiter.value().take(Validation.MAX_NAME_LENGTH),
-                "address" to txtAddress.value().take(Validation.MAX_TEXT_LENGTH),
-                "applicants" to "",
-                "field" to field,
-                "state" to txtState.value().take(Validation.MAX_NAME_LENGTH),
-                "country" to txtCountryText.value(),
-                "salary" to (Validation.parseSalary(txtSalary.value())?.let { Validation.formatSalary(it) } ?: ""),
-                "education" to txtDegreeLevel.value(),
-                "timeFrom" to timeFrom,
-                "timeUntil" to timeUntil,
-                "phone" to txtPhone.value(),
-                "email" to txtEmail.value(),
-                "description" to txtDescription.value().take(Validation.MAX_TEXT_LENGTH),
-                "skills" to txtSkills.value().take(Validation.MAX_TEXT_LENGTH),
-                "category" to categories,
-                "deadline" to deadline,
-                "rec_token" to uid,
-                "created" to FieldValue.serverTimestamp()
+            NewJob(
+                title = txtVacancyName.value().take(Validation.MAX_NAME_LENGTH),
+                company = txtRecruiter.value().take(Validation.MAX_NAME_LENGTH),
+                address = txtAddress.value().take(Validation.MAX_TEXT_LENGTH),
+                field = field,
+                state = txtState.value().take(Validation.MAX_NAME_LENGTH),
+                country = txtCountryText.value(),
+                salary = Validation.parseSalary(txtSalary.value())?.let { Validation.formatSalary(it) }.orEmpty(),
+                education = txtDegreeLevel.value(),
+                timeFrom = timeFrom,
+                timeUntil = timeUntil,
+                phone = txtPhone.value(),
+                email = txtEmail.value(),
+                description = txtDescription.value().take(Validation.MAX_TEXT_LENGTH),
+                skills = txtSkills.value().take(Validation.MAX_TEXT_LENGTH),
+                category = categories,
+                deadline = deadline
             )
         }
         binding.btnAnnounce.isEnabled = false
-        Firebase.firestore.collection(Vacancies.COLLECTION).add(vacancy)
-            .addOnSuccessListener {
-                val b = _binding ?: return@addOnSuccessListener
-                b.btnAnnounce.isEnabled = true
-                clearForm()
-                Snackbar.make(b.snackViewPost, R.string.vacancy_posted, Snackbar.LENGTH_LONG).show()
-            }
-            .addOnFailureListener {
-                val b = _binding ?: return@addOnFailureListener
-                b.btnAnnounce.isEnabled = true
-                Snackbar.make(b.snackViewPost, R.string.error_generic, Snackbar.LENGTH_LONG).show()
-            }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val result = attempt { context.api.postJob(vacancy) }
+            val b = _binding ?: return@launch
+            b.btnAnnounce.isEnabled = true
+            result
+                .onSuccess {
+                    clearForm()
+                    Snackbar.make(b.snackViewPost, R.string.vacancy_posted, Snackbar.LENGTH_LONG).show()
+                }
+                .onFailure { error ->
+                    // The server checks the same rules; show its first complaint if it has one.
+                    val message = (error as? softromeda.shaftoli.api.ApiException)?.fields?.values?.firstOrNull()
+                        ?: Account.errorMessage(context, error)
+                    Snackbar.make(b.snackViewPost, message, Snackbar.LENGTH_LONG).show()
+                }
+        }
     }
 
     /** Empties the vacancy-specific fields but keeps the recruiter's own contact details. */
@@ -191,14 +192,13 @@ class RecVacancyFrag : Fragment() {
     }
 
     private fun fillFromProfile() {
-        val uid = Firebase.auth.currentUser?.uid ?: return
-        Firebase.firestore.collection(UserRole.RECRUITER.collection).document(uid).get()
-            .addOnSuccessListener { doc ->
-                val b = _binding ?: return@addOnSuccessListener
-                if (b.txtRecruiter.value().isBlank()) b.txtRecruiter.setText(doc.str("name"))
-                if (b.txtEmail.value().isBlank()) b.txtEmail.setText(doc.str("email"))
-                if (b.txtPhone.value().isBlank()) b.txtPhone.setText(doc.str("phone"))
-            }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val profile = attempt { requireContext().api.me() }.getOrNull()?.recruiter ?: return@launch
+            val b = _binding ?: return@launch
+            if (b.txtRecruiter.value().isBlank()) b.txtRecruiter.setText(profile.name)
+            if (b.txtEmail.value().isBlank()) b.txtEmail.setText(profile.email)
+            if (b.txtPhone.value().isBlank()) b.txtPhone.setText(profile.phone)
+        }
     }
 
     override fun onDestroyView() {

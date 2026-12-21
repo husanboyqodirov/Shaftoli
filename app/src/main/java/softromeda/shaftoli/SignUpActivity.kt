@@ -6,13 +6,11 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
-import com.google.firebase.auth.userProfileChangeRequest
-import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.launch
+import softromeda.shaftoli.api.ApiException
 import softromeda.shaftoli.databinding.SignupBinding
 
 class SignUpActivity : AppCompatActivity() {
@@ -104,83 +102,41 @@ class SignUpActivity : AppCompatActivity() {
         val email = binding.etRegEmail.text.toString().trim()
         val password = binding.etRegPass.text.toString()
         val role = selectedRole
-        val gender = if (binding.btnMale.isChecked) "Male" else "Female"
+        val gender = if (role == UserRole.JOB_HUNTER) {
+            if (binding.btnMale.isChecked) "Male" else "Female"
+        } else ""
 
         setLoading(true)
-        Firebase.auth.createUserWithEmailAndPassword(email, password)
-            .addOnSuccessListener { result ->
-                val user = result.user
-                if (user == null) {
+        lifecycleScope.launch {
+            attempt { api.register(email, password, role.apiValue, name, gender) }
+                .onSuccess { result ->
                     setLoading(false)
-                    showMessage(getString(R.string.error_generic))
-                    return@addOnSuccessListener
-                }
-                user.updateProfile(userProfileChangeRequest { displayName = name })
-                saveProfile(user, role, name, email, gender)
-            }
-            .addOnFailureListener { error ->
-                setLoading(false)
-                showMessage(Account.errorMessage(this, error))
-            }
-    }
-
-    private fun saveProfile(
-        user: FirebaseUser,
-        role: UserRole,
-        name: String,
-        email: String,
-        gender: String
-    ) {
-        // The password is never stored here: Firebase Authentication keeps it securely.
-        val profile: Map<String, String> = when (role) {
-            UserRole.JOB_HUNTER -> mapOf(
-                "name" to name,
-                "gender" to gender,
-                "address" to "",
-                "education" to "",
-                "email" to email,
-                "favorites" to "",
-                "phone" to "",
-                "skills" to "",
-                "field" to "",
-                "self_intro" to "",
-                "work_history" to "",
-                "token" to user.uid
-            )
-            UserRole.RECRUITER -> mapOf(
-                "name" to name,
-                "address" to "",
-                "email" to email,
-                "employees" to "",
-                "phone" to "",
-                "field" to "",
-                "self_intro" to "",
-                "website" to "",
-                "token" to user.uid
-            )
-        }
-
-        Firebase.firestore.collection(role.collection).document(user.uid)
-            .set(profile)
-            .addOnSuccessListener {
-                user.sendEmailVerification().addOnCompleteListener {
                     // New accounts sign in only after confirming their email address.
-                    Firebase.auth.signOut()
-                    setLoading(false)
-                    MaterialAlertDialogBuilder(this)
+                    MaterialAlertDialogBuilder(this@SignUpActivity)
                         .setTitle(R.string.registered_title)
-                        .setMessage(getString(R.string.registered_message, email))
+                        .setMessage(
+                            if (result.verificationRequired) getString(R.string.registered_message, email)
+                            else getString(R.string.registered_message_no_verification)
+                        )
                         .setCancelable(false)
                         .setPositiveButton(R.string.go_to_login) { _, _ -> openLogin() }
                         .show()
                 }
-            }
-            .addOnFailureListener {
-                // Don't leave an account behind that has no profile.
-                user.delete()
-                setLoading(false)
-                showMessage(getString(R.string.error_registration))
-            }
+                .onFailure { error ->
+                    setLoading(false)
+                    if (error is ApiException && error.code == ApiException.EMAIL_IN_USE) {
+                        binding.tilRegEmail.error = getString(R.string.error_email_in_use)
+                    } else if (error is ApiException && error.fields.isNotEmpty()) {
+                        // The server checks the same rules; show its message next to the field.
+                        error.fields["email"]?.let { binding.tilRegEmail.error = it }
+                        error.fields["password"]?.let { binding.tilRegPass.error = it }
+                        error.fields["name"]?.let { binding.tilRegName.error = it }
+                        error.fields["gender"]?.let { showMessage(getString(R.string.error_gender_empty)) }
+                    } else {
+                        showMessage(Account.errorMessage(this@SignUpActivity, error))
+                    }
+                }
+        }
     }
 
     private fun showMessage(message: String) {
