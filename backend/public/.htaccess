@@ -1,0 +1,7 @@
+# Apache: send every request that isn't a real file to index.php, and keep the
+# Authorization header that the app sends with each request.
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
